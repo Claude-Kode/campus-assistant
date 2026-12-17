@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 30px; background: #f2f3f5;
+         font-family: "Microsoft YaHei", "Segoe UI", system-ui; color: #1f2329; }
+  .card { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 18px;
+           padding: 30px 34px 24px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+  h1 { font-size: 21px; margin: 0 0 6px; }
+  .sub { color: #8a919c; font-size: 12px; margin-bottom: 18px; }
+  .day { margin-bottom: 14px; }
+  .day-head { font-size: 13px; font-weight: 700; color: #5b6472; padding: 6px 0 5px;
+               border-bottom: 1px solid #eef0f3; }
+  .row { display: flex; gap: 12px; padding: 8px 10px; margin-top: 6px; border-radius: 8px; }
+  .row.theory { background: #eef4ff; border-left: 3px solid #4a7dff; }
+  .row.lab { background: #fff4e6; border-left: 3px solid #f08c00; }
+  .row.event { background: #f1f3f5; border-left: 3px solid #868e96; }
+  .clock { width: 104px; flex: 0 0 104px; font-size: 11px; color: #67707d; padding-top: 3px; }
+  .body { flex: 1; min-width: 0; }
+  .line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+  .name { font-size: 13px; font-weight: 700; line-height: 1.4; }
+  .place { font-size: 13px; font-weight: 600; color: #4b5563; text-align: right;
+            white-space: nowrap; }
+  .meta { font-size: 11px; color: #8a919c; margin-top: 2px; line-height: 1.45; }
+  .empty { font-size: 12px; color: #b3b9c2; padding: 6px 10px; }
+  .legend { margin-top: 12px; font-size: 11px; color: #8a919c; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin: 0 4px 0 12px; }
+</style></head>
+<body><div class="card">
+  <h1>第 X 周课表 · XX-XX ~ XX-XX</h1>
+  <div class="sub">理论课来自教务系统 · 实验课来自实践教学系统</div>
+  <section class="day"><div class="day-head">星期一  XX-XX</div><div class="row theory"><div class="clock">XX:XX-XX:XX</div><div class="body"><div class="line"><span class="name">课程名称占位 XXXXXXXX</span><span class="place">地点占位 XXXX</span></div><div class="meta">X-X周 · 教师XX</div></div></div></section><section class="day"><div class="day-head">星期二  XX-XX</div><div class="row lab"><div class="clock">XX:XX-XX:XX</div><div class="body"><div class="line"><span class="name">实验项目占位 XXXXXXXX</span><span class="place">地点占位 XXXX</span></div><div class="meta">课程名占位 · 第X周 · 教师XX</div></div></div></section><section class="day"><div class="day-head">星期三  XX-XX</div><div class="row event"><div class="clock">XX:XX-XX:XX</div><div class="body"><div class="line"><span class="name">临时安排占位 XXXXXXXX</span><span class="place">时间或地点占位</span></div><div class="meta">说明占位 XX</div></div></div></section><section class="day"><div class="day-head">星期四  XX-XX</div><div class="empty">无课</div></section><section class="day"><div class="day-head">星期五  XX-XX</div><div class="row theory"><div class="clock">XX:XX-XX:XX</div><div class="body"><div class="line"><span class="name">课程名称占位 XXXXXXXX</span><span class="place">地点占位 XXXX</span></div><div class="meta">X-X周 · 教师XX</div></div></div></section><section class="day"><div class="day-head">星期六  XX-XX</div><div class="empty">无课</div></section><section class="day"><div class="day-head">星期日  XX-XX</div><div class="empty">无课</div></section>
+  <div class="legend">
+    <span class="dot" style="background:#4a7dff"></span>理论课
+    <span class="dot" style="background:#f08c00"></span>实验课
+    <span class="dot" style="background:#868e96"></span>临时安排
+  </div>
+</div></body></html>

@@ -1,0 +1,61 @@
+{
+  "urls": {
+    "jwxt": "https://jwxt.swust.edu.cn",
+    "jwxt_sso": "https://jwxt.swust.edu.cn/sso/zfiotlogin",
+    "cas": "https://cas.swust.edu.cn/authserver/login",
+    "uplus": "http://10.10.15.34",
+    "sjjx": "https://sjjx.dean.swust.edu.cn",
+    "sjjx_app": "https://sjjx.dean.swust.edu.cn/swust/",
+    "sjjx_home": "https://sjjx.dean.swust.edu.cn/aexp/stuIndex.jsp",
+    "zhihuishu": "https://ai-smart-course-student-pro.zhihuishu.com/",
+    "chaoxing_login": "https://passport2.chaoxing.com/login?fid=&newversion=true&refer=https%3A%2F%2Fi.chaoxing.com",
+    "chaoxing_home": "https://i.chaoxing.com/base",
+    "chaoxing_work": "https://mooc1-2.chaoxing.com/mooc-ans/work/stu-work",
+    "chaoxing_courses": "https://mooc1-2.chaoxing.com/visit/courses/study",
+    "duifene": "https://www.duifene.com/",
+    "duifene_center": "https://www.duifene.com/_UserCenter/PC/CenterStudent.aspx",
+    "duifene_work": "https://www.duifene.com/_HomeWork/PC/StudentHomeWork.aspx",
+    "xuetangx": "https://www.xuetangx.com/",
+    "xuetangx_courses": "https://www.xuetangx.com/my-courses/current",
+    "xuetangx_learn": "https://www.xuetangx.com/learn/space/{sign}/{sign}/{cid}",
+    "xuetangx_course": "https://www.xuetangx.com/course/{sign}/{cid}",
+    "atrust_portal": "https://atrust.swust.edu.cn/portal/",
+    "chaoxing": "https://www.chaoxing.com/",
+    "zhihuishu_home": "https://www.zhihuishu.com/",
+    "zhihuishu_login": "https://login.zhihuishu.com",
+    "zhihuishu_exam": "https://examloop.zhihuishu.com/",
+    "zhihuishu_onlineweb": "https://onlineweb.zhihuishu.com/onlinestuh5",
+    "zhihuishu_login_info": "https://onlineservice-api.zhihuishu.com/gateway/f/v1/login/getLoginUserInfo"
+  },
+  "jwxt": {
+    "xnm": "2026",
+    "xqm": "3",
+    "kbzl": "xq",
+    "history_years": [
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ]
+  },
+  "exports": {
+    "dir": ""
+  },
+  "exclude_courses": [
+    "习近平新时代中国特色社会主义思想概论",
+    "综合英语3",
+    "工程训练D"
+  ],
+  "zhihuishu": {
+    "school": "西南科技大学",
+    "course_name": "概率论与数理统计",
+    "course_id": "2083547319324798976",
+    "class_id": "240167",
+    "map_uid": "1987785294785851392",
+    "out_dir": "zhihuishu-probability"
+  },
+  "paths": {
+    "atrust_tray": ""
+  }
+}
