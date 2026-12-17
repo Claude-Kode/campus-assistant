@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import httpx
 
-from campus.adapters.sjjx.cas import UA, mint_ticket
+from camp.adapters.sjjx.cas import UA, mint_ticket
 
 BASE = "https://sjjx.dean.swust.edu.cn"
 

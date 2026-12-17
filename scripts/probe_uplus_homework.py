@@ -14,8 +14,8 @@ from playwright.sync_api import sync_playwright
 _PROJECT = Path(__file__).resolve().parent.parent
 if str(_PROJECT) not in sys.path:
     sys.path.insert(0, str(_PROJECT))
-from campus import settings
-from campus.config import AUTH_DIR, RAW_DIR
+from camp import settings
+from camp.config import AUTH_DIR, RAW_DIR
 
 PROFILE = AUTH_DIR / "uplus"
 OUT = RAW_DIR / "uplus"

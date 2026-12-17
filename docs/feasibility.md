@@ -27,14 +27,14 @@
 2. **跑探测**:
    ```powershell
    cd .
-   uv run campus probe run <平台key>
+   uv run camp probe run <平台key>
    ```
 3. **人工浏览**: 登录, 把课表 / 作业 / 考试 / 实验课页面逐个点一遍. 每跳一页自动存 DOM 快照.
 4. **结束**: 按 `q` 或关掉浏览器窗口.
 5. **判读**:
    ```powershell
-   uv run campus probe list <平台key> --only-json
-   uv run campus probe show <平台key> <seq>
+   uv run camp probe list <平台key> --only-json
+   uv run camp probe show <平台key> <seq>
    ```
 
 > 登录态存在 `.auth/<平台key>/`, 下次同平台不用重登. 录制在 `data/raw/<平台key>/<时间戳>/`.
@@ -59,7 +59,7 @@
 | 隔离方式 | L3VPN (aTrust 隧道), 只对校内源 IP 放行 | 隧道断开时 RST |
 | 级别 | **B** (服务端渲染 HTML 表格) | - |
 
-已实现: `campus/collectors/swust_sjjx/cas.py` (通用 CAS 换票).
+已实现: `camp/collectors/swust_sjjx/cas.py` (通用 CAS 换票).
 
 可采集的数据:
 

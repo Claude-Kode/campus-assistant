@@ -62,7 +62,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from campus import credentials
+from camp import credentials
 
 CREDENTIALS: dict[str, tuple[str, str]] = {
     "chaoxing": (credentials.get("chaoxing")["student_id"], credentials.get("chaoxing")["password"]),

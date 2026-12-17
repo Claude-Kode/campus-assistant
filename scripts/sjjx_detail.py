@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-from campus.adapters.sjjx import session as sj
+from camp.adapters.sjjx import session as sj
 
 BASE = "https://sjjx.dean.swust.edu.cn"
 OUT = Path(__file__).resolve().parent.parent / "data" / "raw" / "swust-sjjx" / "live"

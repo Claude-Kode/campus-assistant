@@ -11,10 +11,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 
-from campus.adapters.uplus.task_adapter import UplusTaskAdapter
-from campus.adapters.zhihuishu.task_adapter import ZhihuishuTaskAdapter
-from campus.task import scheduler
-from campus.task.contracts import (
+from camp.adapters.uplus.task_adapter import UplusTaskAdapter
+from camp.adapters.zhihuishu.task_adapter import ZhihuishuTaskAdapter
+from camp.task import scheduler
+from camp.task.contracts import (
     CourseListResult,
     CourseRef,
     TaskContext,
@@ -25,11 +25,11 @@ from campus.task.contracts import (
     now_iso,
     state_label,
 )
-from campus.task.registry import available_platforms, get_adapter
-from campus.task.runner import cmd_status
-from campus.task.selection import candidate_tasks, parse_only, select_course_snapshots
-from campus.task.store import is_done_state, read_state, save_snapshot, write_state
-from campus.execute.zhihuishu.adapter import ZhihuishuError, ZhihuishuNeedsLogin
+from camp.task.registry import available_platforms, get_adapter
+from camp.task.runner import cmd_status
+from camp.task.selection import candidate_tasks, parse_only, select_course_snapshots
+from camp.task.store import is_done_state, read_state, save_snapshot, write_state
+from camp.execute.zhihuishu.adapter import ZhihuishuError, ZhihuishuNeedsLogin
 
 
 class ContractTests(unittest.TestCase):
@@ -212,7 +212,7 @@ class ZhihuishuAdapterTests(unittest.TestCase):
             [
                 sys.executable,
                 "-m",
-                "campus.execute.zhihuishu.exam_live",
+                "camp.execute.zhihuishu.exam_live",
                 "--detail-url",
                 "https://example.test/testDetail/1",
                 "--task-id",
@@ -233,7 +233,7 @@ class ZhihuishuAdapterTests(unittest.TestCase):
             actionable=True, course_id="100", class_id="200",
         )
         job2 = adapter.build_job(ctx, course, hw, run_dir)
-        self.assertEqual(job2.cmd[1:3], ["-m", "campus.execute.zhihuishu.homework_live"])
+        self.assertEqual(job2.cmd[1:3], ["-m", "camp.execute.zhihuishu.homework_live"])
         self.assertIn("--title", job2.cmd)
         self.assertIn("小论文", job2.cmd)
 
@@ -260,7 +260,7 @@ class UplusAdapterTests(unittest.TestCase):
             actionable=True, course_id="course1", extra={"homework_id": "hw1"},
         )
         job = adapter.build_job(TaskContext("uplus"), course, task, Path("C:/tmp/uplus"))
-        self.assertEqual(job.cmd[1:3], ["-m", "campus.execute.uplus.homework_live"])
+        self.assertEqual(job.cmd[1:3], ["-m", "camp.execute.uplus.homework_live"])
         self.assertIn("--task-id", job.cmd)
         self.assertIn("pub1", job.cmd)
         self.assertIn("--homework-id", job.cmd)
@@ -386,7 +386,7 @@ class StatusOutputTests(unittest.TestCase):
                 "finished_at": "2026-12-17T23:00:00", "pending": [], "running": {}, "waiting": {},
             })
             adapter = SimpleNamespace(platform="zhihuishu", display_name="智慧树", data_root=root)
-            args = SimpleNamespace(adapter=adapter, course="", all=False, json=True, command_name="campus zhs-auto")
+            args = SimpleNamespace(adapter=adapter, course="", all=False, json=True, command_name="camp zhs-auto")
             buf = io.StringIO()
             with redirect_stdout(buf):
                 rc = cmd_status(args)

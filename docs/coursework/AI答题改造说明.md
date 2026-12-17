@@ -8,19 +8,19 @@
 
 | 文件 | 说明 |
 |------|------|
-| `campus\opencode_ai_bridge.py` | 本地 AI 答题桥接服务 (Python 标准库, 无额外依赖) |
-| `campus\启动AI答题桥接.bat` | 双击启动桥接服务 |
-| `campus\campus_agent_bridge.py` | 与 campus-agent 联动的基础适配层, 解析登录态路径, URL, 日程并调用网络命令 |
-| `campus\question_normalizer.py` | 题干和选项 HTML 清洗, 题型映射, 图片占位符提取 |
-| `campus\answer_cache.py` | 内容哈希答案缓存和图片本地缓存 |
-| `campus\answer_validator.py` | 答案解析, 本地修复和结构校验 |
-| `campus\token_usage.py` | opencode 事件用量解析与 token 统计 |
-| `campus\image_ocr.py` / `ocr_worker.py` | 可选本地 OCR 缓存与子进程入口, 默认关闭 |
-| `campus\zhs_exam_plan.py` | 原始题目 JSON -> 调桥接批量生成统一答案计划 |
-| `campus\zhs_exam_batch.py` | 读取统一计划, 支持选择题和文本题混合执行, 保存校验与断点续跑 |
-| `campus\.opencode\agents\exam-answer.md` | 最小答题 agent, 限制权限且只保留简短答题提示, 降低固定 token 开销 |
-| `campus\自动答题逻辑-提取.js` | 提取版逻辑已改为默认走 AI, 原题库实现保留为 `getAnswerFromTiku` |
-| `campus\网课小助手-0.2.9-AI答题.user.js` | 基于原脚本 0.2.9 生成的 AI 版油猴脚本, 可直接导入 Tampermonkey |
+| `camp\opencode_ai_bridge.py` | 本地 AI 答题桥接服务 (Python 标准库, 无额外依赖) |
+| `camp\启动AI答题桥接.bat` | 双击启动桥接服务 |
+| `camp\camp_agent_bridge.py` | 与 campus-agent 联动的基础适配层, 解析登录态路径, URL, 日程并调用网络命令 |
+| `camp\question_normalizer.py` | 题干和选项 HTML 清洗, 题型映射, 图片占位符提取 |
+| `camp\answer_cache.py` | 内容哈希答案缓存和图片本地缓存 |
+| `camp\answer_validator.py` | 答案解析, 本地修复和结构校验 |
+| `camp\token_usage.py` | opencode 事件用量解析与 token 统计 |
+| `camp\image_ocr.py` / `ocr_worker.py` | 可选本地 OCR 缓存与子进程入口, 默认关闭 |
+| `camp\zhs_exam_plan.py` | 原始题目 JSON -> 调桥接批量生成统一答案计划 |
+| `camp\zhs_exam_batch.py` | 读取统一计划, 支持选择题和文本题混合执行, 保存校验与断点续跑 |
+| `camp\.opencode\agents\exam-answer.md` | 最小答题 agent, 限制权限且只保留简短答题提示, 降低固定 token 开销 |
+| `camp\自动答题逻辑-提取.js` | 提取版逻辑已改为默认走 AI, 原题库实现保留为 `getAnswerFromTiku` |
+| `camp\网课小助手-0.2.9-AI答题.user.js` | 基于原脚本 0.2.9 生成的 AI 版油猴脚本, 可直接导入 Tampermonkey |
 | 原 0.2.9 `.txt` | 未修改 |
 
 ## 2. 启动和使用
@@ -28,7 +28,7 @@
 1. 启动桥接服务 (保持窗口开启):
 
    ```powershell
-   cd campus
+   cd camp
    python opencode_ai_bridge.py
    ```
 
@@ -65,27 +65,27 @@
 | `OPENCODE_EXPLANATION` | `0` | 设为 `1` 时才要求并保存 explanation |
 | `OPENCODE_OCR_ENABLED` | `0` | 设为 `1` 时启用本地 OCR 文本替代视觉图片 |
 | `OCR_PYTHON` | 自动探测 | 运行 `ocr_worker.py` 且安装了 `rapidocr_onnxruntime` 的 Python |
-| `CAMPUS_AGENT_DIR` | `campus` | campus-agent 项目目录, 用于解析各平台登录态和复用网络命令 |
+| `CAMP_AGENT_DIR` | `camp` | campus-agent 项目目录, 用于解析各平台登录态和复用网络命令 |
 
 ### 与 campus-agent 联动
 
-`campus_agent_bridge.py` 提供只读适配能力:
+`camp_agent_bridge.py` 提供只读适配能力:
 
 ```powershell
 # 查看 campus-agent 目录, 各平台登录态文件, 平台 URL 配置和隧道状态
-python campus_agent_bridge.py status
+python camp_agent_bridge.py status
 
 # 输出指定平台登录态文件路径, 例如 zhihuishu / chaoxing / uplus
-python campus_agent_bridge.py state zhihuishu
+python camp_agent_bridge.py state zhihuishu
 
 # 读取 campus-agent 配置中的平台 URL
-python campus_agent_bridge.py url zhihuishu
+python camp_agent_bridge.py url zhihuishu
 
 # 需要访问 U+ 等内网平台时, 通过 campus-agent 拉起 aTrust 隧道
-python campus_agent_bridge.py net-up --timeout 180
+python camp_agent_bridge.py net-up --timeout 180
 ```
 
-`zhs_exam_control.py` 已改为通过 `platform_state_path("zhihuishu")` 获取登录态, 不再硬编码 `campus\.auth\zhihuishu\state.json`.
+`zhs_exam_control.py` 已改为通过 `platform_state_path("zhihuishu")` 获取登录态, 不再硬编码 `camp\.auth\zhihuishu\state.json`.
 
 脚本内切换回题库: 把 `getAnswer` 的定义改为 `getAnswerFromTiku` 即可. 若要改 AI 返回值的匹配/提示词, 修改 `opencode_ai_bridge.py` 中的提示词构造与 `answer_validator.py`.
 

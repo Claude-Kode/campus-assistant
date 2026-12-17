@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from campus.config import DATA_DIR
+from camp.config import DATA_DIR
 
 PATH = DATA_DIR / "calendar.json"
 data = json.loads(PATH.read_text(encoding="utf-8"))
@@ -19,7 +19,7 @@ for event in data["events"]:
         changed += 1
         print("updated", event)
 
-from campus.data import agenda
+from camp.data import agenda
 
 agenda.save(data)
 print("changed:", changed)

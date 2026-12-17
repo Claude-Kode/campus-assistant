@@ -8,8 +8,8 @@ from playwright.sync_api import sync_playwright
 _PROJECT = Path(__file__).resolve().parent.parent
 if str(_PROJECT) not in sys.path:
     sys.path.insert(0, str(_PROJECT))
-from campus import settings
-from campus.config import DATA_DIR
+from camp import settings
+from camp.config import DATA_DIR
 
 OUT = DATA_DIR / "out" / str(settings.value("zhihuishu", "out_dir") or "zhihuishu")
 HTML = OUT / "index.html"

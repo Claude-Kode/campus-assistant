@@ -1,4 +1,4 @@
-# campus
+# camp
 
 个人校园管理 agent: 把分散在教务, 实践教学, U+, 智慧树, 学习通, 对分易, 学堂在线上的
 课表 / 考试 / 成绩 / 作业 / 调课通知采集到本地, 生成日程表, 课表图片, 作业清单.
@@ -10,45 +10,45 @@
 ```powershell
 uv sync --locked
 uv run playwright install chromium
-uv run campus init          # 从 examples/ 生成本机 config 和 vault 模板
-uv run campus --help
+uv run camp init          # 从 examples/ 生成本机 config 和 vault 模板
+uv run camp --help
 ```
 
 完整安装, 配置, 登录, 命令和排障说明见 [docs/使用手册.md](docs/使用手册.md).
 
-`campus init` 之后按需修改:
+`camp init` 之后按需修改:
 
 - `config/app.json`: 平台 URL, 教务学期参数, 导出目录, 排除课程, 智慧树课程等
 - `config/semester.json`: 当前学期, 开学日, 周数, 作息时间, 节假日
 - `vault/credentials.json`: 学号, 手机, 密码, 各平台覆盖密码, SMTP 授权码
 
 运行数据默认放在项目根目录的 `config/`, `vault/`, `data/`, `.auth/`;
-也可以用环境变量 `CAMPUS_HOME` 指向单独的数据目录 (例如个人配置目录).
+也可以用环境变量 `CAMP_HOME` 指向单独的数据目录 (例如个人配置目录).
 代码里不写死账号, 密码, 平台地址和绝对路径.
 
 ## 能干啥
 
 | 领域 | 命令 | 说明 |
 |---|---|---|
-| 初始化 | `campus init` | 从 examples/ 生成本机配置模板 |
-| 个人信息 | `campus profile` | 显示学号 / 手机 (脱敏) / 密码长度 |
-| 校历 | `campus semester [--all]` | 学期起始 / 当前周次 / 节假日 / 校历事项 |
-| 教务 | `campus exams` | 实时查考试安排 |
-| 教务 | `campus scores [--all]` | 成绩 / 学分 / 加权平均 / 绩点 |
-| 教务 | `campus courses` | 本学期课程总表 |
-| 教务 | `campus refresh` | 检查并拉起 aTrust -> 续期 TGC -> 查考试 |
-| 课表 | `campus kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 md + png |
-| 日程 | `campus cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性 |
-| 作业 | `campus hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
-| 作业 | `campus hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
-| 平台 | `campus zhs / uplus / cx / dfn / xtx / sjjx` | 各平台登录与专用采集 |
-| 网络 | `campus net status/up/ensure` | aTrust 隧道与教务会话检查 |
-| 探测 | `campus probe run/list/show` | 抓包录制, 开发期用 |
-| AI 答题桥接 | `campus bridge` | 启动本地桥接服务 127.0.0.1:8765, 调 opencode run 解题 |
-| 智慧树任务 | `campus zhs-auto status --course N` / `campus zhs-auto courses` / `tasks --course N` / `run --course N --dry-run` | 课程与任务发现, 深层自动答题/作业/评测执行 |
-| 多平台任务 | `campus task --platform <platform> courses / tasks --course N / status / run` | 平台 key: `zhihuishu`, `uplus`, `chaoxing`, `duifene`, `xuetangx`; `zhs-auto` 保留为智慧树兼容入口 |
-| 平台核验 | `campus task verify --all --timeout 600` | 每个平台弹出科目选择窗口, 选课后自动进入作业列表并打开具体作业内容供人工核验 |
-| 解题用量 | `campus token-stats` | 查看 AI 解题 token 用量汇总 |
+| 初始化 | `camp init` | 从 examples/ 生成本机配置模板 |
+| 个人信息 | `camp profile` | 显示学号 / 手机 (脱敏) / 密码长度 |
+| 校历 | `camp semester [--all]` | 学期起始 / 当前周次 / 节假日 / 校历事项 |
+| 教务 | `camp exams` | 实时查考试安排 |
+| 教务 | `camp scores [--all]` | 成绩 / 学分 / 加权平均 / 绩点 |
+| 教务 | `camp courses` | 本学期课程总表 |
+| 教务 | `camp refresh` | 检查并拉起 aTrust -> 续期 TGC -> 查考试 |
+| 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 md + png |
+| 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
+| 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
+| 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
+| 平台 | `camp zhs / uplus / cx / dfn / xtx / sjjx` | 各平台登录与专用采集 |
+| 网络 | `camp net status/up/ensure` | aTrust 隧道与教务会话检查 |
+| 探测 | `camp probe run/list/show` | 抓包录制, 开发期用 |
+| AI 答题桥接 | `camp bridge` | 启动本地桥接服务 127.0.0.1:8765, 调 opencode run 解题 |
+| 智慧树任务 | `camp zhs-auto status --course N` / `camp zhs-auto courses` / `tasks --course N` / `run --course N --dry-run` | 课程与任务发现, 深层自动答题/作业/评测执行 |
+| 多平台任务 | `camp task --platform <platform> courses / tasks --course N / status / run` | 平台 key: `zhihuishu`, `uplus`, `chaoxing`, `duifene`, `xuetangx`; `zhs-auto` 保留为智慧树兼容入口 |
+| 平台核验 | `camp task verify --all --timeout 600` | 每个平台弹出科目选择窗口, 选课后自动进入作业列表并打开具体作业内容供人工核验 |
+| 解题用量 | `camp token-stats` | 查看 AI 解题 token 用量汇总 |
 
 ## 平台覆盖
 
@@ -65,9 +65,9 @@ uv run campus --help
 ## 代码结构
 
 ```
-campus/
+camp/
   cli.py              所有子命令入口
-  config.py           ROOT / CAMPUS_HOME / 目录常量
+  config.py           ROOT / CAMP_HOME / 目录常量
   settings.py         config/app.json 读取, examples/app.json 兜底
   credentials.py      vault/credentials.json 与环境变量
   registry.py         平台登记表 (分组 / 登录策略 / 能力)
@@ -88,7 +88,8 @@ campus/
     homework.py       跨平台作业汇总
   output/             产出层
     grid.py           课表渲染
-    exporter.py       导出 md / png / jpg
+    exporter.py       导出 md / png / jpg / ics
+    ical.py           生成 iCalendar (.ics) 日程
     mail.py           SMTP 发送
   devtools/probe/     抓包探测
   solve/              AI 解题子系统 (平台无关)
@@ -117,7 +118,7 @@ campus/
       exam_live.py    单任务实时执行 (抓题 -> AI -> 作答 -> 提交)
       homework_live.py 作业详情页实时执行 (AI 生成 -> docx/附件 -> 提交)
       ai_eval_live.py AI 智能体评测执行
-      runner.py       兼容入口 (委托 campus.task.runner)
+      runner.py       兼容入口 (委托 camp.task.runner)
 .opencode/agents/exam-answer.md  最小答题 agent (隔离上下文)
 integrations/userscripts/        油猴脚本 (AI 答题桥接前端)
 docs/coursework/                 原 course-homework 说明文档
@@ -128,7 +129,7 @@ scripts/              一次性探测与定时脚本 (daily_exams.py 等)
 ## 数据怎么存
 
 ```
-$CAMPUS_HOME (默认项目根目录)
+$CAMP_HOME (默认项目根目录)
   config/app.json         平台 URL / 教务参数 / 导出目录 / 排除课程 / 智慧树课程
   config/semester.json    学期与校历: 起始日 / 周数 / 作息 / 节假日
   vault/credentials.json  个人信息: 学号 / 手机 / 密码 / SMTP (gitignore)
@@ -147,12 +148,12 @@ $CAMPUS_HOME (默认项目根目录)
 ```
 
 个人信息只存在 `vault/credentials.json`, 已被 `.gitignore` 排除. 读取统一走
-`campus/credentials.py` 的 `credentials.get(平台)`, 支持环境变量覆盖. 查看用
-`campus profile` (密码脱敏).
+`camp/credentials.py` 的 `credentials.get(平台)`, 支持环境变量覆盖. 查看用
+`camp profile` (密码脱敏).
 
 URL, 教务查询参数, 导出目录, 排除课程, 智慧树课程配置都从 `config/app.json` 读取,
-缺省项从 `examples/app.json` 兜底 (`campus/settings.py`).
-`exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMPUS_HOME`), 或绝对路径.
+缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
+`exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:
@@ -220,16 +221,16 @@ URL, 教务查询参数, 导出目录, 排除课程, 智慧树课程配置都从
 3. **解析**: 统一成 dict 列表 (课程 / 考试 / 作业)
 4. **落库**: 课表与考试写入 `calendar.json`, 作业写 `data/out/homework.md`
 5. **渲染**: `output/grid.py` 合并理论课与实验课; `output/exporter.py` 导出 md / png
-6. **查询**: `campus cal week` / `campus report` / `campus zhs report` 只读本地缓存, 不发网络请求
+6. **查询**: `camp cal week` / `camp report` / `camp zhs report` 只读本地缓存, 不发网络请求
 
 ## AI 解题子系统
 
 - `solve/` 与平台无关: 题目归一化 -> 答案缓存 -> 批量调用 `opencode run` (隔离配置 + 最小 `exam-answer` agent) -> 本地校验 -> 只重问失败题 -> 纯文本输出.
 - `execute/zhihuishu/` 负责浏览器执行: 任务发现, 考试/作业/评测抓取, 填答和提交; 结果按课程落在 `data/courses/`.
-- 本地桥接: `campus bridge` 提供 `POST /answer`, `/answer/batch`, `GET /health`, `/stats`; 油猴脚本默认请求 `http://127.0.0.1:8765`.
-- 平台地址/凭据/数据目录全部走 `config/app.json`, `config/semester.json`, `vault/credentials.json`, `CAMPUS_HOME` 和 `AUTH_DIR`, 不写死绝对路径.
-- 真实执行前建议先 `uv run campus zhs-auto run --course N --dry-run` 查看任务清单; 真正提交前需用户确认.
-- 静态辅助脚本可用 `python -m campus.execute.zhihuishu.exam_plan ...`, `python -m campus.execute.zhihuishu.exam_batch ...` 等模块方式运行.
+- 本地桥接: `camp bridge` 提供 `POST /answer`, `/answer/batch`, `GET /health`, `/stats`; 油猴脚本默认请求 `http://127.0.0.1:8765`.
+- 平台地址/凭据/数据目录全部走 `config/app.json`, `config/semester.json`, `vault/credentials.json`, `CAMP_HOME` 和 `AUTH_DIR`, 不写死绝对路径.
+- 真实执行前建议先 `uv run camp zhs-auto run --course N --dry-run` 查看任务清单; 真正提交前需用户确认.
+- 静态辅助脚本可用 `python -m camp.execute.zhihuishu.exam_plan ...`, `python -m camp.execute.zhihuishu.exam_batch ...` 等模块方式运行.
 
 ## 约束
 
@@ -238,11 +239,11 @@ URL, 教务查询参数, 导出目录, 排除课程, 智慧树课程配置都从
 - 登录态按平台隔离
 - 查询与采集分离, 查询不发网络请求
 - 不代拖滑块, 不猜凭据, 不代写作业
-- 代码里不写死绝对路径, 平台地址, 账号密码; 路径从 `ROOT` / `CAMPUS_HOME` 派生
+- 代码里不写死绝对路径, 平台地址, 账号密码; 路径从 `ROOT` / `CAMP_HOME` 派生
 
 ## 当前已知限制
 
 - aTrust 隧道断时教务 / U+ / sjjx 不可用
-- 智慧树登录态失效时需重新运行 `campus zhs login` (滑块人工完成)
+- 智慧树登录态失效时需重新运行 `camp zhs login` (滑块人工完成)
 - 学堂在线《大学物理实验》为试学, 后续作业需学币兑换
 - 评教列表接口返回空, 未接入

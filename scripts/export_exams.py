@@ -76,7 +76,7 @@ def fetch() -> tuple[str, list[dict]]:
                 "start": m.group(2) if m else None,
                 "end": m.group(3) if m else None,
                 "location": it.get("cdmc"),
-                "campus": it.get("cdxqmc"),
+                "camp": it.get("cdxqmc"),
                 "seat": it.get("zwh"),
                 "credit": it.get("xf"),
                 "teacher": (it.get("jsxx") or "").split("/")[-1] or None,

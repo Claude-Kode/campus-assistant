@@ -17,7 +17,7 @@ from pathlib import Path
 
 import httpx
 
-from campus.adapters.sjjx import session as sjjx
+from camp.adapters.sjjx import session as sjjx
 
 ROOT = Path(__file__).resolve().parent.parent
 AUTH_JWXT = ROOT / ".auth" / "jwxt" / "session.json"

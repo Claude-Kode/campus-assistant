@@ -12,7 +12,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from campus.config import AUTH_DIR, DATA_DIR
+from camp.config import AUTH_DIR, DATA_DIR
 
 STATE = AUTH_DIR / "jwxt" / "session.json"
 OUT = DATA_DIR / "raw" / "eval"

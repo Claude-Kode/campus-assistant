@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROFILE = ROOT / ".auth" / "uplus"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from campus import credentials
+from camp import credentials
 
 ENTRY = "http://10.10.15.34/course/student/group"
 SCHOOL = "西南科技大学"

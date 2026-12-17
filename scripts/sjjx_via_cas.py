@@ -8,8 +8,8 @@
 
 from __future__ import annotations
 
-from campus.adapters.sjjx import session as sj
-from campus.adapters.sjjx.cas import APP_HOME, CasError, login_via_cas
+from camp.adapters.sjjx import session as sj
+from camp.adapters.sjjx.cas import APP_HOME, CasError, login_via_cas
 
 
 def main() -> int:

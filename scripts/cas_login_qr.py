@@ -1,10 +1,10 @@
-"""CAS 钉钉扫码登录入口. 逻辑在 campus/auth/cas_qr.py."""
+"""CAS 钉钉扫码登录入口. 逻辑在 camp/auth/cas_qr.py."""
 
 from __future__ import annotations
 
 import argparse
 
-from campus.access.login.cas_qr import login_via_qr
+from camp.access.login.cas_qr import login_via_qr
 
 
 def main() -> int:

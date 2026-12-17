@@ -1,5 +1,5 @@
 [project]
-name = "campus"
+name = "camp"
 version = "0.1.0"
 description = "校园学习生活辅助系统 - 数据采集, 日程与作业"
 requires-python = ">=3.11"
@@ -11,11 +11,11 @@ dependencies = [
 ]
 
 [project.scripts]
-campus = "campus.cli:app"
+camp = "camp.cli:app"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["campus"]
+packages = ["camp"]

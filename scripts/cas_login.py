@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 
-from campus.adapters.sjjx.cas import UA, mint_ticket
+from camp.adapters.sjjx.cas import UA, mint_ticket
 
 AUTH = Path(__file__).resolve().parent.parent / ".auth"
 TITLE_RE = re.compile(r"<title>(.*?)</title>", re.I | re.S)

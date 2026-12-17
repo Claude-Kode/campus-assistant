@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import sys
 
-from campus.access import net
-from campus.adapters.jwxt import exams
+from camp.access import net
+from camp.adapters.jwxt import exams
 
 
 def main() -> int:
@@ -21,7 +21,7 @@ def main() -> int:
         print(f"NEEDS_ATRUST {line}")
         return 2
     # 每次都用 TGC 换票, 顺便续期 TGC 和 jwxt 会话
-    from campus.access.login.jwxt_tgc import login_with_tgc
+    from camp.access.login.jwxt_tgc import login_with_tgc
 
     refreshed = login_with_tgc()
     if not refreshed and not net.jwxt_session_ok():

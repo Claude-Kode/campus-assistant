@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from campus.adapters.sjjx import session as sj
+from camp.adapters.sjjx import session as sj
 
 BASE = "https://sjjx.dean.swust.edu.cn/teachn/teachnAction/index.action"
 

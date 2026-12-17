@@ -4,12 +4,12 @@ __pycache__/
 .pytest_cache/
 
 # 登录态与原始抓包都是本机私有数据, 永不入库
-.auth/
-data/
-vault/
-config/local.json
-config/app.json
-config/semester.json
+/.auth/
+/data/
+/vault/
+/config/local.json
+/config/app.json
+/config/semester.json
 *.session.json
 
 # 环境变量与密钥

@@ -2,7 +2,7 @@
 
 import re
 
-from campus.adapters.sjjx import notices
+from camp.adapters.sjjx import notices
 
 client = notices._client()
 resp = client.get(notices.INDEX)

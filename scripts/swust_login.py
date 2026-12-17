@@ -30,7 +30,7 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    from campus.adapters import sjjx as sj
+    from camp.adapters import sjjx as sj
 
     if args.cmd == "captcha":
         client = sj.new_client()
