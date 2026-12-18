@@ -24,7 +24,7 @@ uv run camp --help
 | 停一次课 / 整门暂停 | `uv run camp cal skip <id> --week 16` / `--pause` / `--resume` / `--undo` |
 | 导出日程 (任意天数) | `uv run camp cal export --date YYYY-MM-DD --days N` |
 | 导出日程 .ics (手机日历) | `uv run camp cal export --date YYYY-MM-DD --days N --ics` |
-| 同步手机日程 | `uv run camp cal sync --days 14` (写 Radicale 并刷新 `data/board/未来14天日程.md`) |
+| 同步手机日程 | `uv run camp cal sync --days 14 --board-days 7` (写 Radicale 并在 `data/board/` 生成 7 张按天卡片) |
 | 生成课表 | `uv run camp kb --week 16` 或 `uv run camp kb` (整学期) |
 | 作业清单 | `uv run camp hw list` |
 | 考试 | `uv run camp exams` |

@@ -102,16 +102,23 @@ class IcalTests(unittest.TestCase):
                 )
                 self.assertFalse(stale.exists())
 
-    def test_export_board_markdown(self) -> None:
+    def test_export_board_markdown_creates_seven_day_cards(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            stale = Path(tmp) / "未来14天日程.md"
+            stale.write_text("old", encoding="utf-8")
             with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
-                path = exporter.export_board_markdown(
-                    sample_data(), date(2026, 12, 14), days=14, out_dir=tmp
+                paths = exporter.export_board_markdown(
+                    sample_data(), date(2026, 12, 14), days=7, out_dir=tmp
                 )
-            self.assertEqual(path.name, "未来14天日程.md")
-            text = path.read_text(encoding="utf-8")
-            self.assertIn("软件过程与项目管理", text)
-            self.assertIn("数据结构综合设计 答辩", text)
+            self.assertEqual(len(paths), 7)
+            self.assertEqual(paths[0].name, "01 今天.md")
+            self.assertEqual(paths[-1].name, "07 6天后.md")
+            self.assertFalse(stale.exists())
+            self.assertIn("软件过程与项目管理", paths[2].read_text(encoding="utf-8"))
+            self.assertIn("数据结构综合设计 答辩", paths[3].read_text(encoding="utf-8"))
+            self.assertIn("无安排", paths[0].read_text(encoding="utf-8"))
+            # 今天的卡片 mtime 最新, 保证小组件默认排序在最上面
+            self.assertGreater(paths[0].stat().st_mtime, paths[1].stat().st_mtime)
 
 
 if __name__ == "__main__":

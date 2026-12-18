@@ -847,7 +847,8 @@ def cal_export(
 @cal_app.command("sync")
 def cal_sync(
     day: str = typer.Option(None, "--date", "-d", help="起始日期 YYYY-MM-DD, 默认今天"),
-    days: int = typer.Option(14, "--days", "-n", help="同步未来天数, 默认 14 天"),
+    days: int = typer.Option(14, "--days", "-n", help="同步手机日历的未来天数, 默认 14 天"),
+    board_days: int = typer.Option(7, "--board-days", help="手机看板按天卡片数, 默认 7 天"),
 ) -> None:
     """把未来 N 天日程同步到 Radicale 手机日历和手机看板 Markdown."""
     from datetime import date, datetime
@@ -861,11 +862,14 @@ def cal_sync(
         raise SystemExit("日期格式应为 YYYY-MM-DD")
     if days < 1:
         raise SystemExit("--days 必须 >= 1")
+    if board_days < 1:
+        raise SystemExit("--board-days 必须 >= 1")
     data = agenda.load()
     result = exporter.export_radicale_calendar(data, start, days)
-    board_path = exporter.export_board_markdown(data, start, days)
+    board_paths = exporter.export_board_markdown(data, start, board_days)
+    board_dir = board_paths[0].parent if board_paths else ""
     console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
-    console.print(f"board: {board_path}")
+    console.print(f"board: {board_dir} ({len(board_paths)} 张按天卡片)")
 
 
 @cal_app.command("import")

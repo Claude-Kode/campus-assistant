@@ -184,34 +184,64 @@ def export_radicale_calendar(
     }
 
 
+BOARD_LABELS = ("今天", "明天", "后天", "3天后", "4天后", "5天后", "6天后")
+
+
 def export_board_markdown(
     data: dict,
     start=None,
-    days: int = 14,
+    days: int = 7,
     out_dir: str | Path | None = None,
-) -> Path:
-    """写固定文件名的未来 N 天看板 Markdown, 供手机笔记小组件展示."""
+) -> list[Path]:
+    """按天写未来 7 天的卡片 Markdown, 供手机笔记小组件展示."""
+    import os
+    import time
+
     from camp import settings
 
     start = start or date.today()
-    count = max(1, int(days))
+    count = min(max(1, int(days)), len(BOARD_LABELS))
     out = Path(out_dir) if out_dir else settings.board_dir()
     out.mkdir(parents=True, exist_ok=True)
-    path = out / f"未来{count}天日程.md"
-    lines: list[str] = []
+    for old in out.glob("未来*天日程.md"):
+        try:
+            old.unlink()
+        except OSError:
+            pass
+    for old in out.glob("[0-9][0-9] *.md"):
+        try:
+            old.unlink()
+        except OSError:
+            pass
+
+    paths: list[Path] = []
+    base_ts = time.time()
     for offset in range(count):
         day = start + timedelta(days=offset)
-        for event in agenda.events_on(data, day):
-            begin = str(event.get("start") or "")
-            title = str(event.get("title") or "")
-            lines.append("- " + " ".join(part for part in (f"{day:%m-%d}", begin, title) if part))
-    if not lines:
-        lines.append(f"未来 {count} 天没有安排")
-    text = "\n".join(lines) + "\n"
-    tmp = out / f".{path.name}.tmp"
-    tmp.write_bytes(text.encode("utf-8"))
-    tmp.replace(path)
-    return path
+        lines = [f"{day:%m-%d} {agenda.WEEKDAY_NAMES[day.weekday()]}", ""]
+        events = agenda.events_on(data, day)
+        if not events:
+            lines.append("无安排")
+        else:
+            for event in events:
+                begin = str(event.get("start") or "")
+                finish = str(event.get("end") or "")
+                clock = f"{begin}-{finish}" if finish else begin
+                parts = [clock, str(event.get("title") or "")]
+                if event.get("place"):
+                    parts.append(str(event["place"]))
+                label = event.get("teacher") or event.get("extra") or ""
+                if label:
+                    parts.append(str(label))
+                lines.append("- " + " ".join(part for part in parts if part))
+        path = out / f"{offset + 1:02d} {BOARD_LABELS[offset]}.md"
+        tmp = out / f".{path.name}.tmp"
+        tmp.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+        tmp.replace(path)
+        ts = base_ts - offset
+        os.utime(path, (ts, ts))
+        paths.append(path)
+    return paths
 
 
 def export_schedule_ics(
