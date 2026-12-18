@@ -89,8 +89,8 @@ def _summary_text(place: str, title: str, label: str, max_width: int = 46) -> st
     避免把地点和教师挤掉.
     """
     def build(parts: list[str]) -> str:
-        # 开头也加竖线, 让小组件左侧的时间与地点之间也有明显分隔.
-        return "| " + " | ".join(part for part in parts if part)
+        # 只用空格隔开, 开头留两个空格让小组件左侧时间和右侧内容也有间隔.
+        return "  " + "  ".join(part for part in parts if part)
 
     parts = [part for part in (place, title, label) if part]
     text = build(parts)

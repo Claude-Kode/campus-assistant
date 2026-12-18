@@ -149,11 +149,6 @@ def _score_text(row: dict) -> str:
     return "" if value is None else str(value)
 
 
-def _is_fail(row: dict) -> bool:
-    score = _num(row["score"])
-    return score is not None and score < 60
-
-
 def render_markdown(rows: list[dict], meta: dict | None = None) -> str:
     stats = summarize(rows)
     meta = meta or {}
@@ -173,71 +168,6 @@ def render_markdown(rows: list[dict], meta: dict | None = None) -> str:
             f"{gpa} | {row['nature']} | {row['teacher']} |"
         )
     return "\n".join(lines) + "\n"
-
-
-def render_html(rows: list[dict], fetched_at: str) -> str:
-    stats = summarize(rows)
-    sub = f"{stats['count']} 门 · {stats['total_credit']} 学分"
-    if stats["weighted_score"] is not None:
-        sub += f" · 加权平均 {stats['weighted_score']}"
-    if stats["weighted_gpa"] is not None:
-        sub += f" · 加权绩点 {stats['weighted_gpa']}"
-
-    body = []
-    for row in rows:
-        term = f"{row['year']} {row['term']}".strip()
-        credit = "" if row["credit"] is None else f"{row['credit']:g}"
-        gpa = "" if row["gpa"] is None else f"{row['gpa']:g}"
-        cls = "fail" if _is_fail(row) else ""
-        body.append(
-            f'<tr class="{cls}">'
-            f'<td class="term">{term}</td>'
-            f'<td class="course">{row["course"]}</td>'
-            f'<td class="credit">{credit}</td>'
-            f'<td class="score">{_score_text(row)}</td>'
-            f'<td class="gpa">{gpa}</td>'
-            f'<td class="nature">{row["nature"]}</td>'
-            f'<td class="teacher">{row["teacher"]}</td>'
-            "</tr>"
-        )
-
-    return f"""<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<style>
-  * {{ box-sizing: border-box; }}
-  body {{ margin: 0; padding: 36px; background: #f2f3f5;
-         font-family: "Microsoft YaHei", "Segoe UI", system-ui; color: #1f2329; }}
-  .card {{ width: 1080px; margin: 0 auto; background: #fff; border-radius: 18px;
-           padding: 32px 36px 26px; box-shadow: 0 10px 30px rgba(0,0,0,.06); }}
-  header {{ display: flex; align-items: baseline; gap: 14px; padding-bottom: 16px;
-            border-bottom: 1px solid #eceef1; }}
-  h1 {{ margin: 0; font-size: 26px; letter-spacing: .5px; }}
-  .sub {{ color: #8a8f99; font-size: 13px; }}
-  .stamp {{ margin-left: auto; color: #b6bbc2; font-size: 12px; }}
-  table {{ width: 100%; border-collapse: collapse; margin-top: 4px; }}
-  th {{ text-align: left; font-size: 12px; color: #9aa0a8; font-weight: 600;
-        padding: 14px 8px 8px; border-bottom: 1px solid #eceef1; }}
-  td {{ padding: 11px 8px; font-size: 13.5px; border-bottom: 1px dashed #eff1f4; }}
-  tr:last-child td {{ border-bottom: 0; }}
-  .term {{ width: 132px; color: #8a8f99; font-size: 12px; }}
-  .course {{ font-weight: 600; font-size: 14px; }}
-  .credit {{ width: 56px; color: #6b7280; }}
-  .score {{ width: 64px; font-weight: 700; color: #604FFD; font-variant-numeric: tabular-nums; }}
-  .gpa {{ width: 64px; color: #6b7280; font-variant-numeric: tabular-nums; }}
-  .nature {{ width: 84px; color: #9aa0a8; font-size: 12px; }}
-  .teacher {{ width: 90px; color: #9aa0a8; font-size: 12px; }}
-  tr.fail .score {{ color: #e5484d; }}
-</style></head><body>
-<div class="card">
-  <header><h1>成绩单</h1><span class="sub">{sub}</span>
-    <span class="stamp">数据时间 {fetched_at}</span></header>
-  <table>
-    <thead><tr><th>学期</th><th>课程</th><th>学分</th><th>成绩</th>
-      <th>绩点</th><th>性质</th><th>教师</th></tr></thead>
-    <tbody>{''.join(body)}</tbody>
-  </table>
-</div>
-</body></html>"""
 
 
 def format_compact(rows: list[dict]) -> str:

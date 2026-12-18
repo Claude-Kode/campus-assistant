@@ -24,7 +24,7 @@ uv run camp --help
 | 停一次课 / 整门暂停 | `uv run camp cal skip <id> --week 16` / `--pause` / `--resume` / `--undo` |
 | 导出日程 (任意天数) | `uv run camp cal export --date YYYY-MM-DD --days N` |
 | 导出日程 .ics (手机日历) | `uv run camp cal export --date YYYY-MM-DD --days N --ics` |
-| 同步手机日程 | `uv run camp cal sync --days 14 --board-days 7` (写 Radicale 并在 `data/board/` 生成 7 张按天卡片) |
+| 同步手机日程 | `uv run camp cal sync --days 14` (写 Radicale 并生成 `data/publish/feed.ics`) |
 | 生成课表 | `uv run camp kb --week 16` 或 `uv run camp kb` (整学期) |
 | 作业清单 | `uv run camp hw list` |
 | 考试 | `uv run camp exams` |
@@ -53,7 +53,7 @@ uv run camp --help
 - `$CAMP_HOME/.auth/<平台>/`: 登录态
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
 - 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
-- `camp cal sync` 写完看板后会执行可选的 `paths.sync_hook` 脚本; 当前部署用它发布 `data/publish/feed.ics` 到 GitHub Pages 静态托管, 并用 `paths.phone_adb` 指向的无线 ADB 地址直推手机 `CampBoard` 目录 (失败时回退 USB)
+- `camp cal sync` 写完本地文件后会执行可选的 `paths.sync_hook` 脚本; 当前部署用它发布 `data/publish/feed.ics` 到 GitHub Pages 静态托管, 手机 KashCal 通过 CalDAV 从 Radicale 刷新
 
 配置模板在 `examples/`, 不放进代码: `examples/app.json`, `examples/semester.json`, `examples/credentials.json`.
 `camp init` 会把模板复制到本机配置目录, 已存在的文件不覆盖.
@@ -90,7 +90,6 @@ integrations/userscripts/        油猴脚本
 - 登录遇到滑块/扫码/验证码, 脚本只填表单, 人机校验由用户完成
 - 采集只做采集, 不调 LLM; 查询只读本地缓存
 - 路径一律相对项目根目录或 `CAMP_HOME`, 不在代码里写死绝对路径, 平台地址, 账号密码
-- 图片模板: `assets/templates/kb-template.png` (脚本 `scripts/make_template.py`)
 - 排除名单在 `config/app.json` 的 `exclude_courses` (教务课表与课表渲染共用)
 
 ## 触发

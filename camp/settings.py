@@ -119,11 +119,6 @@ def radicale_calendar_dir() -> Path:
     )
 
 
-def board_dir() -> Path:
-    """同步到手机按天看板目录; 默认 data/board."""
-    return _configured_path("board_dir", DATA_DIR / "board")
-
-
 def publish_dir() -> Path:
     """托管用静态 feed 输出目录; 默认 data/publish."""
     return _configured_path("publish_dir", DATA_DIR / "publish")
@@ -138,11 +133,6 @@ def sync_hook() -> Path | None:
     if not path.is_absolute():
         path = HOME / path
     return path
-
-
-def phone_adb() -> str:
-    """可选: 手机无线 ADB 地址, 例如 192.168.17.105:5555 或 Tailscale IP:5555."""
-    return str((load().get("paths") or {}).get("phone_adb") or "").strip()
 
 
 def excluded_courses() -> list[str]:

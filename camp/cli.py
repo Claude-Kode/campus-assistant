@@ -327,9 +327,8 @@ def scores_cmd(
     fetched_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     console.print(scores.format_compact(rows))
     if export:
-        md_path, jpg_path = exporter.export_scores(rows, fetched_at, out)
+        md_path = exporter.export_scores(rows, fetched_at, out)
         console.print(f"md : {md_path}")
-        console.print(f"jpg: {jpg_path}")
 
 
 @app.command("courses")
@@ -348,9 +347,8 @@ def courses_cmd(
     console.print(courses.format_compact(data))
     console.print(f"[dim]{path}[/]")
     if export:
-        md_path, jpg_path = exporter.export_courses(data, out)
+        md_path = exporter.export_courses(data, out)
         console.print(f"md : {md_path}")
-        console.print(f"jpg: {jpg_path}")
 
 
 @app.command("exam-export")
@@ -358,7 +356,7 @@ def exam_export_cmd(
     live: bool = typer.Option(False, "--live", help="先实时查一次教务 (需要隧道), 默认用缓存"),
     out: str = typer.Option(None, "--out", help="输出目录, 默认桌面"),
 ) -> None:
-    """把考试安排导出成 md + jpg 到桌面."""
+    """把考试安排导出成 Markdown 到桌面."""
     from datetime import datetime
 
     from camp.output import exporter
@@ -377,9 +375,8 @@ def exam_export_cmd(
         items = data.get("exams") or []
         fetched_at = data.get("fetched_at") or "?"
 
-    md_path, jpg_path = exporter.export_exams(week, items, fetched_at, out)
+    md_path = exporter.export_exams(week, items, fetched_at, out)
     console.print(f"md : {md_path}")
-    console.print(f"jpg: {jpg_path}")
 
 
 @app.command("report")
@@ -806,12 +803,12 @@ def cal_skip(
 @cal_app.command("export")
 def cal_export(
     day: str = typer.Option(None, "--date", "-d", help="起始日期 YYYY-MM-DD, 默认今天"),
-    days: int = typer.Option(1, "--days", "-n", help="导出天数, 以天为单位, 默认 1 天"),
+    days: int = typer.Option(1, "--days", "-n", help="导出天数, 默认 1 天"),
     out: str = typer.Option(None, "--out", help="输出目录, 默认归档到 data/out/schedule"),
-    ics: bool = typer.Option(False, "--ics", help="同时导出 .ics 日历文件, 可导入手机系统日历"),
-    send: bool = typer.Option(False, "--send", help="生成后发到 QQ 邮箱"),
+    ics: bool = typer.Option(False, "--ics", help="同时导出 .ics 日历文件"),
+    send: bool = typer.Option(False, "--send", help="导出后发到 QQ 邮箱"),
 ) -> None:
-    """按天导出日程 md 和 png, 支持任意天数 (默认今天 1 天)."""
+    """导出手动日程 Markdown, 可选 .ics 和邮件发送."""
     from datetime import date, datetime, timedelta
 
     from camp.data import agenda
@@ -824,9 +821,8 @@ def cal_export(
     if days < 1:
         raise SystemExit("--days 必须 >= 1")
     data = agenda.load()
-    md_path, png_path = exporter.export_schedule(data, start, days, out)
+    md_path = exporter.export_schedule(data, start, days, out)
     console.print(f"md : {md_path}")
-    console.print(f"png: {png_path}")
     ics_path = None
     if ics:
         ics_path = exporter.export_schedule_ics(data, start, days, out)
@@ -837,7 +833,7 @@ def cal_export(
         end = start + timedelta(days=days - 1)
         subject = f"日程 {start:%Y-%m-%d}" if days == 1 else f"日程 {start:%Y-%m-%d}~{end:%Y-%m-%d}"
         try:
-            attachments = [png_path] + ([ics_path] if ics_path else [])
+            attachments = [md_path] + ([ics_path] if ics_path else [])
             to = mail.send(attachments, subject=subject)
             console.print(f"已发送 -> {to}")
         except Exception as exc:
@@ -847,10 +843,9 @@ def cal_export(
 @cal_app.command("sync")
 def cal_sync(
     day: str = typer.Option(None, "--date", "-d", help="起始日期 YYYY-MM-DD, 默认今天"),
-    days: int = typer.Option(14, "--days", "-n", help="同步手机日历的未来天数, 默认 14 天"),
-    board_days: int = typer.Option(7, "--board-days", help="手机看板按天卡片数, 默认 7 天"),
+    days: int = typer.Option(14, "--days", "-n", help="同步未来多少天的日程, 默认 14 天"),
 ) -> None:
-    """把未来 N 天日程同步到 Radicale 手机日历和手机看板 Markdown."""
+    """把未来 N 天日程同步到 Radicale 日历和静态 feed.ics."""
     from datetime import date, datetime
 
     from camp import settings
@@ -863,15 +858,10 @@ def cal_sync(
         raise SystemExit("日期格式应为 YYYY-MM-DD")
     if days < 1:
         raise SystemExit("--days 必须 >= 1")
-    if board_days < 1:
-        raise SystemExit("--board-days 必须 >= 1")
     data = agenda.load()
     result = exporter.export_radicale_calendar(data, start, days)
-    board_paths = exporter.export_board_markdown(data, start, board_days)
-    board_dir = board_paths[0].parent if board_paths else settings.board_dir()
     feed_path = exporter.export_feed_ics(data, start, days)
     console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
-    console.print(f"board: {board_dir} ({len(board_paths)} 张按天卡片)")
     console.print(f"feed: {feed_path}")
     hook = settings.sync_hook()
     if hook and hook.exists():
@@ -879,11 +869,7 @@ def cal_sync(
         import subprocess
 
         env = dict(os.environ)
-        env["CAMP_BOARD_DIR"] = str(board_dir)
         env["CAMP_FEED_FILE"] = str(feed_path)
-        phone_adb = settings.phone_adb()
-        if phone_adb:
-            env["CAMP_ADB_ADDRESS"] = phone_adb
         try:
             subprocess.run(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
@@ -1066,7 +1052,7 @@ def kb_cmd(
     out: str = typer.Option(None, "--out", help="导出目录, 默认桌面"),
     week: int = typer.Option(None, "--week", "-w", help="只看第 N 周, 不填为整学期"),
     layout: str = typer.Option("v", "--layout", "-l", help="v 竖版 (默认) / h 横版"),
-    export: bool = typer.Option(True, "--export/--no-export", help="是否导出 md + png"),
+    export: bool = typer.Option(True, "--export/--no-export", help="是否导出 Markdown"),
     send: bool = typer.Option(False, "--send", help="生成后发到 QQ 邮箱"),
 ) -> None:
     """学期课表: 教务理论课 + 实践教学实验课, 合并成一张周表."""
@@ -1118,7 +1104,7 @@ def kb_cmd(
 
     from camp.output.exporter import export_grid
 
-    md_path, png_path = export_grid(
+    md_path = export_grid(
         theory,
         lab_rows,
         Path(out).expanduser() if out else None,
@@ -1139,16 +1125,14 @@ def kb_cmd(
         ),
     )
     console.print(f"md : {md_path}")
-    console.print(f"png: {png_path}")
     if send:
         from camp.output import mail
 
         try:
-            to = mail.send([png_path], subject=title)
+            to = mail.send([md_path], subject=title)
             console.print(f"已发送 -> {to}")
         except Exception as exc:
             console.print(f"[red]发送失败: {exc}[/]")
-
 
 # ---------------------------------------------------------------- 实践教学
 

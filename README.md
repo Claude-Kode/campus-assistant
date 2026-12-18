@@ -1,7 +1,7 @@
 # campus-assistant
 
 个人校园管理 agent: 把分散在教务, 实践教学, U+, 智慧树, 学习通, 对分易, 学堂在线上的
-课表 / 考试 / 成绩 / 作业 / 调课通知采集到本地, 生成日程表, 课表图片, 作业清单.
+课表 / 考试 / 成绩 / 作业 / 调课通知采集到本地, 生成日程表, 课表 Markdown, 作业清单.
 
 日常查询走固定命令, 不调 LLM, 0 token. 只有需要人机校验 (滑块 / 扫码) 时才弹窗口.
 
@@ -37,9 +37,9 @@ uv run camp --help
 | 教务 | `camp scores [--all]` | 成绩 / 学分 / 加权平均 / 绩点 |
 | 教务 | `camp courses` | 本学期课程总表 |
 | 教务 | `camp refresh` | 检查并拉起 aTrust -> 续期 TGC -> 查考试 |
-| 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 md + png |
+| 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 Markdown |
 | 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
-| 手机日程同步 | `camp cal sync --days 14 --board-days 7` | 写入 Radicale 日历集合, 并在 `data/board/` 生成 7 张按天卡片 (`XX.XX 周几.md`) 供 Syncthing 同步到手机看板 |
+| 手机日程同步 | `camp cal sync --days 14` | 写入 Radicale 日历集合并生成 `data/publish/feed.ics`, 手机通过 CalDAV 刷新日程 |
 | 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
 | 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
 | 平台 | `camp zhs / uplus / cx / dfn / xtx / sjjx` | 各平台登录与专用采集 |
@@ -90,7 +90,7 @@ camp/
     homework.py       跨平台作业汇总
   output/             产出层
     grid.py           课表渲染
-    exporter.py       导出 md / png / jpg / ics
+    exporter.py      导出 Markdown / ics
     ical.py           生成 iCalendar (.ics) 日程
     mail.py           SMTP 发送
   devtools/probe/     抓包探测
@@ -148,8 +148,6 @@ $CAMP_HOME (默认项目根目录)
   data/test_run/          实时执行器默认状态目录 (可用 ZHS_RUN_DIR 覆盖)
   data/calendar.json      日程事实库 (唯一的日程数据源)
   data/radicale/          Radicale 本地 CalDAV 服务与日历集合
-  data/board/             手机 7 天按天卡片 Markdown (由 Syncthing 同步)
-  data/syncthing/         本机 Syncthing 程序、配置与日志
   桌面/                   最终产物: 本周日程, 课表, 作业清单, 考试安排 ...
 ```
 
@@ -174,8 +172,7 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
 `exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
 `paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
-`paths.sync_hook` 可选, 配置后 `camp cal sync` 写完本地文件会执行该后置脚本, 可用于 ADB 直推手机目录作为 Syncthing 的即时兜底.
-`paths.phone_adb` 可选, 无线 ADB 地址 (例如 `192.168.17.105:5555`), 后置脚本会优先通过该地址连接手机, 失败时再尝试 USB ADB.
+`paths.sync_hook` 可选, 配置后 `camp cal sync` 写完本地文件会执行该后置脚本, 用于发布 `data/publish/feed.ics`.
 `camp cal sync` 还会输出固定的 `data/publish/feed.ics`, 可用于 GitHub Pages/网盘静态托管; 手机端 KashCal 可以通过 ICS 订阅 URL 拉取并在小组件上点刷新同步.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
@@ -243,7 +240,7 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 2. **采集**: `adapters/` 各平台 collector 拿原始数据, 优先实时, 隧道断或会话失效时退回 `data/raw` 快照
 3. **解析**: 统一成 dict 列表 (课程 / 考试 / 作业)
 4. **落库**: 课表与考试写入 `calendar.json`, 作业写 `data/out/homework.md`
-5. **渲染**: `output/grid.py` 合并理论课与实验课; `output/exporter.py` 导出 md / png
+5. **渲染**: `output/grid.py` 合并理论课与实验课; `output/exporter.py` 导出 Markdown / ics
 6. **查询**: `camp cal week` / `camp report` / `camp zhs report` 只读本地缓存, 不发网络请求
 
 ## AI 解题子系统
