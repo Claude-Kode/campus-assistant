@@ -58,7 +58,7 @@ class IcalTests(unittest.TestCase):
         self.assertNotIn("暂停的日程", text)
         self.assertIn("DTSTART;TZID=Asia/Shanghai:20261216T080000", text)
         self.assertIn("DTEND;TZID=Asia/Shanghai:20261216T094000", text)
-        self.assertIn("SUMMARY:东1205 软件过程与项目管理 范勇", text)
+        self.assertIn("SUMMARY:| 东1205 | 软件过程与项目管理 | 范勇", text)
         self.assertIn("LOCATION:东1205", text)
         self.assertIn("DESCRIPTION:教师: 范勇", text)
         self.assertIn("带\\,分号\\;反斜杠\\\\换行\\n测试", text)
