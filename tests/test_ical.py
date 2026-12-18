@@ -84,6 +84,35 @@ class IcalTests(unittest.TestCase):
             self.assertTrue(path.exists())
             self.assertIn(b"BEGIN:VCALENDAR", path.read_bytes())
 
+    def test_export_radicale_calendar_replaces_rolling_window(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            collection = Path(tmp) / "camp-calendar"
+            with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
+                result = exporter.export_radicale_calendar(
+                    sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
+                )
+                self.assertEqual(result["events"], 2)
+                names = sorted(p.name for p in collection.glob("camp-*.ics"))
+                self.assertEqual(names, result["files"])
+                self.assertTrue((collection / ".Radicale.props").exists())
+                stale = collection / "camp-999-20260101-0900.ics"
+                stale.write_text("x", encoding="utf-8")
+                exporter.export_radicale_calendar(
+                    sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
+                )
+                self.assertFalse(stale.exists())
+
+    def test_export_board_markdown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
+                path = exporter.export_board_markdown(
+                    sample_data(), date(2026, 12, 14), days=14, out_dir=tmp
+                )
+            self.assertEqual(path.name, "未来14天日程.md")
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("软件过程与项目管理", text)
+            self.assertIn("数据结构综合设计 答辩", text)
+
 
 if __name__ == "__main__":
     unittest.main()

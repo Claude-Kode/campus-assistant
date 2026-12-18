@@ -132,6 +132,79 @@ def export_week(data: dict, anchor=None, out_dir=None, copy_desktop: bool = True
     return export_schedule(data, start=monday, days=7, out_dir=out_dir, copy_desktop=copy_desktop)
 
 
+def export_radicale_calendar(
+    data: dict,
+    start=None,
+    days: int = 14,
+    collection_dir: str | Path | None = None,
+) -> dict:
+    """把 start 起 days 天内的每个日程写成 Radicale 单事件 .ics 文件.
+
+    只覆盖 camp-*.ics, 并删除滚动窗口外不再存在的旧事件文件.
+    """
+    from camp import settings
+    from camp.output import ical
+
+    start = start or date.today()
+    count = max(1, int(days))
+    collection = Path(collection_dir) if collection_dir else settings.radicale_calendar_dir()
+    collection.mkdir(parents=True, exist_ok=True)
+    props = collection / ".Radicale.props"
+    if not props.exists():
+        props.write_text('{"tag": "VCALENDAR"}', encoding="utf-8")
+
+    written: set[str] = set()
+    event_count = 0
+    for offset in range(count):
+        day = start + timedelta(days=offset)
+        for event in agenda.events_on(data, day):
+            rendered = ical.render_event_ics(event, day)
+            if rendered is None:
+                continue
+            name, text = rendered
+            tmp = collection / f".{name}.tmp"
+            tmp.write_bytes(text.encode("utf-8"))
+            tmp.replace(collection / name)
+            written.add(name)
+            event_count += 1
+
+    removed = 0
+    for old in collection.glob("camp-*.ics"):
+        if old.name not in written:
+            try:
+                old.unlink()
+                removed += 1
+            except OSError:
+                pass
+    return {
+        "collection": str(collection),
+        "events": event_count,
+        "removed": removed,
+        "files": sorted(written),
+    }
+
+
+def export_board_markdown(
+    data: dict,
+    start=None,
+    days: int = 14,
+    out_dir: str | Path | None = None,
+) -> Path:
+    """写固定文件名的未来 N 天看板 Markdown, 供手机笔记小组件展示."""
+    from camp import settings
+
+    start = start or date.today()
+    count = max(1, int(days))
+    out = Path(out_dir) if out_dir else settings.board_dir()
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"未来{count}天日程.md"
+    text = agenda.render_days_markdown(data, start, count, title=f"未来 {count} 天日程")
+    tmp = out / f".{path.name}.tmp"
+    tmp.write_bytes(text.encode("utf-8"))
+    tmp.replace(path)
+    return path
+
+
 def export_schedule_ics(
     data: dict,
     start=None,

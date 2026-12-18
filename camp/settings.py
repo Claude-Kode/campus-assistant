@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlparse
 
-from camp.config import CONFIG_DIR, EXAMPLES_DIR, HOME
+from camp.config import CONFIG_DIR, DATA_DIR, EXAMPLES_DIR, HOME
 
 PATH = CONFIG_DIR / "app.json"
 EXAMPLE_PATH = EXAMPLES_DIR / "app.json"
@@ -99,6 +99,29 @@ def homework_dir() -> Path:
             path = HOME / path
         return path
     return HOME.parent / "Homeworks"
+
+
+def _configured_path(key: str, default: Path) -> Path:
+    raw = str((load().get("paths") or {}).get(key) or "").strip()
+    if not raw:
+        return default
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = HOME / path
+    return path
+
+
+def radicale_calendar_dir() -> Path:
+    """Radicale 日历集合目录; 默认 data/radicale/.../camp/camp-calendar."""
+    return _configured_path(
+        "radicale_calendar",
+        DATA_DIR / "radicale" / "collections" / "collection-root" / "camp" / "camp-calendar",
+    )
+
+
+def board_dir() -> Path:
+    """同步到手机的 14 天看板目录; 默认 data/board."""
+    return _configured_path("board_dir", DATA_DIR / "board")
 
 
 def excluded_courses() -> list[str]:

@@ -87,19 +87,14 @@ def _event_lines(event: dict, day: date) -> list[str]:
     return lines
 
 
-def render_ics(data: dict, start: date, days: int = 1, title: str = "日程") -> str:
-    """把 start 起 days 天内的日程渲染成 iCalendar 文本."""
-    count = max(1, int(days))
-    end = start + timedelta(days=count - 1)
-    span = f"{start:%Y-%m-%d}" if count == 1 else f"{start:%Y-%m-%d} ~ {end:%Y-%m-%d}"
-
-    lines: list[str] = [
+def _header_lines(title: str) -> list[str]:
+    return [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//camp//agenda//ZH",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        f"X-WR-CALNAME:{_escape(f'{title} {span}')}",
+        f"X-WR-CALNAME:{_escape(title)}",
         f"X-WR-TIMEZONE:{TZID}",
         "BEGIN:VTIMEZONE",
         f"TZID:{TZID}",
@@ -111,12 +106,38 @@ def render_ics(data: dict, start: date, days: int = 1, title: str = "日程") ->
         "END:STANDARD",
         "END:VTIMEZONE",
     ]
+
+
+def _finish(lines: list[str]) -> str:
+    return "\r\n".join(_fold(line) for line in lines) + "\r\n"
+
+
+def render_ics(data: dict, start: date, days: int = 1, title: str = "日程") -> str:
+    """把 start 起 days 天内的日程渲染成 iCalendar 文本."""
+    count = max(1, int(days))
+    end = start + timedelta(days=count - 1)
+    span = f"{start:%Y-%m-%d}" if count == 1 else f"{start:%Y-%m-%d} ~ {end:%Y-%m-%d}"
+
+    lines = _header_lines(f"{title} {span}")
     for offset in range(count):
         day = start + timedelta(days=offset)
         for event in agenda.events_on(data, day):
             lines.extend(_event_lines(event, day))
     lines.append("END:VCALENDAR")
-    return "\r\n".join(_fold(line) for line in lines) + "\r\n"
+    return _finish(lines)
+
+
+def render_event_ics(event: dict, day: date) -> tuple[str, str] | None:
+    """把某天发生的一条日程渲染成单事件 .ics, 返回 (文件名, 文本)."""
+    lines = _event_lines(event, day)
+    if not lines:
+        return None
+    event_id = event.get("id") or 0
+    start_text = str(event.get("start") or "").strip()
+    start_dt = _local_dt(day, start_text)
+    name = f"camp-{event_id}-{day:%Y%m%d}-{start_dt:%H%M}.ics"
+    full = _header_lines("校园日程") + lines + ["END:VCALENDAR"]
+    return name, _finish(full)
 
 
 def safe_filename(text: str) -> str:

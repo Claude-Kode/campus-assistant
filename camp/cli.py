@@ -844,6 +844,30 @@ def cal_export(
             console.print(f"[red]发送失败: {exc}[/]")
 
 
+@cal_app.command("sync")
+def cal_sync(
+    day: str = typer.Option(None, "--date", "-d", help="起始日期 YYYY-MM-DD, 默认今天"),
+    days: int = typer.Option(14, "--days", "-n", help="同步未来天数, 默认 14 天"),
+) -> None:
+    """把未来 N 天日程同步到 Radicale 手机日历和手机看板 Markdown."""
+    from datetime import date, datetime
+
+    from camp.data import agenda
+    from camp.output import exporter
+
+    try:
+        start = datetime.strptime(day, "%Y-%m-%d").date() if day else date.today()
+    except ValueError:
+        raise SystemExit("日期格式应为 YYYY-MM-DD")
+    if days < 1:
+        raise SystemExit("--days 必须 >= 1")
+    data = agenda.load()
+    result = exporter.export_radicale_calendar(data, start, days)
+    board_path = exporter.export_board_markdown(data, start, days)
+    console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
+    console.print(f"board: {board_path}")
+
+
 @cal_app.command("import")
 def cal_import(
     snapshot: bool = typer.Option(False, "--snapshot", help="只用本地抓包快照, 不走网络"),
