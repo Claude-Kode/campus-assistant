@@ -39,7 +39,7 @@ uv run camp --help
 | 教务 | `camp refresh` | 检查并拉起 aTrust -> 续期 TGC -> 查考试 |
 | 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 md + png |
 | 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
-| 手机日程同步 | `camp cal sync --days 14 --board-days 7` | 写入 Radicale 日历集合, 并在 `data/board/` 生成 7 张按天卡片 (`01 今天.md` ~ `07 6天后.md`) 供 Syncthing 同步到手机看板 |
+| 手机日程同步 | `camp cal sync --days 14 --board-days 7` | 写入 Radicale 日历集合, 并在 `data/board/` 生成 7 张按天卡片 (`XX.XX 周几.md`) 供 Syncthing 同步到手机看板 |
 | 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
 | 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
 | 平台 | `camp zhs / uplus / cx / dfn / xtx / sjjx` | 各平台登录与专用采集 |

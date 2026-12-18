@@ -106,17 +106,22 @@ class IcalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             stale = Path(tmp) / "未来14天日程.md"
             stale.write_text("old", encoding="utf-8")
+            old_card = Path(tmp) / "01 今天.md"
+            old_card.write_text("old", encoding="utf-8")
             with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
                 paths = exporter.export_board_markdown(
                     sample_data(), date(2026, 12, 14), days=7, out_dir=tmp
                 )
             self.assertEqual(len(paths), 7)
-            self.assertEqual(paths[0].name, "01 今天.md")
-            self.assertEqual(paths[-1].name, "07 6天后.md")
+            self.assertEqual(paths[0].name, "12.14 周一.md")
+            self.assertEqual(paths[-1].name, "12.20 周日.md")
             self.assertFalse(stale.exists())
+            self.assertFalse(old_card.exists())
+            today_text = paths[0].read_text(encoding="utf-8")
+            self.assertNotIn("12-14", today_text)
+            self.assertIn("无安排", today_text)
             self.assertIn("软件过程与项目管理", paths[2].read_text(encoding="utf-8"))
             self.assertIn("数据结构综合设计 答辩", paths[3].read_text(encoding="utf-8"))
-            self.assertIn("无安排", paths[0].read_text(encoding="utf-8"))
             # 今天的卡片 mtime 最新, 保证小组件默认排序在最上面
             self.assertGreater(paths[0].stat().st_mtime, paths[1].stat().st_mtime)
 
