@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 
 from camp.data import agenda
@@ -46,6 +47,41 @@ def _stamp(value: datetime) -> str:
     return value.strftime("%Y%m%dT%H%M%S")
 
 
+def _display_width(text: str) -> int:
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+
+
+def _compact_place(place: str, max_width: int = 12) -> str:
+    """压缩地点, 让手机小组件单行能同时放下标题和教师."""
+    tokens = place.split()
+    if not tokens:
+        return ""
+    if len(tokens) > 1:
+        chosen: list[str] = []
+        used = 0
+        for token in tokens:
+            width = _display_width(token)
+            if chosen and used + width > max_width:
+                break
+            chosen.append(token)
+            used += width
+        compact = "".join(chosen)
+        if compact:
+            return compact
+    compact = "".join(tokens)
+    if _display_width(compact) <= max_width:
+        return compact
+    result = ""
+    used = 0
+    for ch in compact:
+        width = _display_width(ch)
+        if used + width > max_width:
+            break
+        result += ch
+        used += width
+    return result
+
+
 def _event_lines(event: dict, day: date) -> list[str]:
     event_id = event.get("id") or 0
     title = event.get("title") or "未命名日程"
@@ -63,13 +99,21 @@ def _event_lines(event: dict, day: date) -> list[str]:
         end_dt = start_dt + timedelta(hours=1)
 
     uid = f"camp-{event_id}-{day:%Y%m%d}-{start_dt:%H%M}@camp.local"
+    # 小组件只展示 SUMMARY, 把地点和教师/座位并入标题, 避免手机端丢信息.
+    summary = str(title)
+    place = str(event.get("place") or "").strip()
+    if place:
+        summary += f" @{_compact_place(place)}"
+    label = str(event.get("teacher") or event.get("extra") or "").strip()
+    if label:
+        summary += f" {label}"
     lines = [
         "BEGIN:VEVENT",
         f"UID:{uid}",
         f"DTSTAMP:{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}",
         f"DTSTART;TZID={TZID}:{_stamp(start_dt)}",
         f"DTEND;TZID={TZID}:{_stamp(end_dt)}",
-        f"SUMMARY:{_escape(title)}",
+        f"SUMMARY:{_escape(summary)}",
     ]
     if event.get("place"):
         lines.append(f"LOCATION:{_escape(event['place'])}")
