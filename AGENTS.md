@@ -53,6 +53,7 @@ uv run camp --help
 - `$CAMP_HOME/.auth/<平台>/`: 登录态
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
 - 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
+- `camp cal sync` 写完看板后会执行可选的 `paths.sync_hook` 脚本; 当前部署用它通过 USB ADB 直推手机 `CampBoard` 目录, 手机小组件刷新前无需等待 Syncthing
 
 配置模板在 `examples/`, 不放进代码: `examples/app.json`, `examples/semester.json`, `examples/credentials.json`.
 `camp init` 会把模板复制到本机配置目录, 已存在的文件不覆盖.

@@ -174,6 +174,7 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
 `exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
 `paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
+`paths.sync_hook` 可选, 配置后 `camp cal sync` 写完本地文件会执行该后置脚本, 可用于 ADB 直推手机目录作为 Syncthing 的即时兜底.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:

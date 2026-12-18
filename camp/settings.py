@@ -120,8 +120,19 @@ def radicale_calendar_dir() -> Path:
 
 
 def board_dir() -> Path:
-    """同步到手机的 14 天看板目录; 默认 data/board."""
+    """同步到手机按天看板目录; 默认 data/board."""
     return _configured_path("board_dir", DATA_DIR / "board")
+
+
+def sync_hook() -> Path | None:
+    """可选: camp cal sync 写完本地文件后执行的后置同步脚本."""
+    raw = str((load().get("paths") or {}).get("sync_hook") or "").strip()
+    if not raw:
+        return None
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = HOME / path
+    return path
 
 
 def excluded_courses() -> list[str]:

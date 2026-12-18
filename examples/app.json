@@ -57,6 +57,7 @@
   },
   "paths": {
     "atrust_tray": "",
-    "homework_dir": ""
+    "homework_dir": "",
+    "sync_hook": ""
   }
 }

@@ -853,6 +853,7 @@ def cal_sync(
     """把未来 N 天日程同步到 Radicale 手机日历和手机看板 Markdown."""
     from datetime import date, datetime
 
+    from camp import settings
     from camp.data import agenda
     from camp.output import exporter
 
@@ -867,9 +868,27 @@ def cal_sync(
     data = agenda.load()
     result = exporter.export_radicale_calendar(data, start, days)
     board_paths = exporter.export_board_markdown(data, start, board_days)
-    board_dir = board_paths[0].parent if board_paths else ""
+    board_dir = board_paths[0].parent if board_paths else settings.board_dir()
     console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
     console.print(f"board: {board_dir} ({len(board_paths)} 张按天卡片)")
+    hook = settings.sync_hook()
+    if hook and hook.exists():
+        import os
+        import subprocess
+
+        env = dict(os.environ)
+        env["CAMP_BOARD_DIR"] = str(board_dir)
+        try:
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
+                env=env,
+                timeout=30,
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception as exc:
+            console.print(f"[yellow]同步后置脚本失败: {exc}[/]")
 
 
 @cal_app.command("import")
