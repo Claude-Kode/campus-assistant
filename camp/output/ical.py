@@ -82,6 +82,26 @@ def _compact_place(place: str, max_width: int = 12) -> str:
     return result
 
 
+def _summary_text(place: str, title: str, label: str, max_width: int = 46) -> str:
+    """拼接小组件单行文本: 地点 > 事件 > 教师/座位.
+
+    小组件左侧已显示时间, 右侧空间有限; 标题过长时保留课程名和括号里的实训说明,
+    避免把地点和教师挤掉.
+    """
+    parts = [part for part in (place, title, label) if part]
+    text = " ".join(parts)
+    if _display_width(text) <= max_width:
+        return text
+    match = re.search(r"[（(][^）)]*[）)]", title)
+    tokens = title.split()
+    if match and tokens:
+        short_title = tokens[0] + match.group(0)
+        candidate = " ".join(p for p in (place, short_title, label) if p)
+        if _display_width(candidate) <= max_width:
+            return candidate
+    return text
+
+
 def _event_lines(event: dict, day: date) -> list[str]:
     event_id = event.get("id") or 0
     title = event.get("title") or "未命名日程"
@@ -99,14 +119,11 @@ def _event_lines(event: dict, day: date) -> list[str]:
         end_dt = start_dt + timedelta(hours=1)
 
     uid = f"camp-{event_id}-{day:%Y%m%d}-{start_dt:%H%M}@camp.local"
-    # 小组件只展示 SUMMARY, 把地点和教师/座位并入标题, 避免手机端丢信息.
-    summary = str(title)
+    # 小组件左侧显示时间; SUMMARY 按 地点 > 事件 > 教师/座位 拼成单行.
     place = str(event.get("place") or "").strip()
-    if place:
-        summary += f" @{_compact_place(place)}"
+    compact_place = _compact_place(place) if place else ""
     label = str(event.get("teacher") or event.get("extra") or "").strip()
-    if label:
-        summary += f" {label}"
+    summary = _summary_text(compact_place, str(title), label)
     lines = [
         "BEGIN:VEVENT",
         f"UID:{uid}",
