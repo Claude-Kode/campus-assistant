@@ -198,7 +198,16 @@ def export_board_markdown(
     out = Path(out_dir) if out_dir else settings.board_dir()
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"未来{count}天日程.md"
-    text = agenda.render_days_markdown(data, start, count, title=f"未来 {count} 天日程")
+    lines: list[str] = []
+    for offset in range(count):
+        day = start + timedelta(days=offset)
+        for event in agenda.events_on(data, day):
+            begin = str(event.get("start") or "")
+            title = str(event.get("title") or "")
+            lines.append("- " + " ".join(part for part in (f"{day:%m-%d}", begin, title) if part))
+    if not lines:
+        lines.append(f"未来 {count} 天没有安排")
+    text = "\n".join(lines) + "\n"
     tmp = out / f".{path.name}.tmp"
     tmp.write_bytes(text.encode("utf-8"))
     tmp.replace(path)
