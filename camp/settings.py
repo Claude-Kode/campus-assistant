@@ -86,6 +86,21 @@ def export_dir() -> Path | None:
     return path
 
 
+def homework_dir() -> Path:
+    """实验类任务过程产物根目录.
+
+    配置 paths.homework_dir 优先; 相对路径相对 CAMP_HOME.
+    未配置时使用 CAMP_HOME 同级目录 Homeworks.
+    """
+    raw = str((load().get("paths") or {}).get("homework_dir") or "").strip()
+    if raw:
+        path = Path(raw).expanduser()
+        if not path.is_absolute():
+            path = HOME / path
+        return path
+    return HOME.parent / "Homeworks"
+
+
 def excluded_courses() -> list[str]:
     raw = load().get("exclude_courses") or []
     return [str(x) for x in raw if str(x).strip()]

@@ -46,7 +46,8 @@ uv run camp --help
 | 探测 | `camp probe run/list/show` | 抓包录制, 开发期用 |
 | AI 答题桥接 | `camp bridge` | 启动本地桥接服务 127.0.0.1:8765, 调 opencode run 解题 |
 | 智慧树任务 | `camp zhs-auto status --course N` / `camp zhs-auto courses` / `tasks --course N` / `run --course N --dry-run` | 课程与任务发现, 深层自动答题/作业/评测执行 |
-| 多平台任务 | `camp task --platform <platform> courses / tasks --course N / status / run` | 平台 key: `zhihuishu`, `uplus`, `chaoxing`, `duifene`, `xuetangx`; `zhs-auto` 保留为智慧树兼容入口 |
+| 多平台任务 | `camp task --platform <platform> courses / tasks --course <N> / status / run` | 平台 key: `zhihuishu`, `uplus`, `chaoxing`, `duifene`, `xuetangx`; `zhs-auto` 保留为智慧树兼容入口 |
+| 实验产物 | `camp task --platform <platform> run --course <N> --keep-artifacts / --discard-artifacts` | 任务要求提交代码时保留过程产物到 `<作业根>/<科目>/<作业名>/`, 不明确时 run 前询问 |
 | 平台核验 | `camp task verify --all --timeout 600` | 每个平台弹出科目选择窗口, 选课后自动进入作业列表并打开具体作业内容供人工核验 |
 | 解题用量 | `camp token-stats` | 查看 AI 解题 token 用量汇总 |
 
@@ -106,6 +107,7 @@ camp/
     store.py          快照/状态读写, state_label, 跳过已完成判断
     selection.py      --only / --kind / actionable / 课程过滤
     scheduler.py      manifest 与异步调度器 (dispatch.json 状态机, 并发槽释放)
+    artifacts.py      实验类任务过程产物目录解析与保留判断
     runner.py         通用 CLI 流程: courses / tasks / run / status / verify
     verify.py         浏览器交互核验 (每平台弹科目选择页)
   adapters/<platform>/task_adapter.py  各平台深层任务适配器 (zhihuishu / uplus / chaoxing / duifene / xuetangx)
@@ -147,13 +149,27 @@ $CAMP_HOME (默认项目根目录)
   桌面/                   最终产物: 本周日程, 课表, 作业清单, 考试安排 ...
 ```
 
+实验类任务要求提交代码或项目工程时, 过程产物默认保留到 `CAMP_HOME` 同级目录:
+
+```
+Homeworks/
+  <科目>/
+    <作业名>/
+      <项目本体 / 源码 / 工程文件>
+      artifacts/          最终报告, 压缩包, 截图等 (可选)
+      .camp-task.json     来源任务元数据
+```
+
+根目录可在 `config/app.json` 的 `paths.homework_dir` 配置, 留空时使用 `CAMP_HOME.parent / "Homeworks"`.
+
 个人信息只存在 `vault/credentials.json`, 已被 `.gitignore` 排除. 读取统一走
 `camp/credentials.py` 的 `credentials.get(平台)`, 支持环境变量覆盖. 查看用
 `camp profile` (密码脱敏).
 
-URL, 教务查询参数, 导出目录, 排除课程, 智慧树课程配置都从 `config/app.json` 读取,
+URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧树课程配置都从 `config/app.json` 读取,
 缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
 `exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
+`paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:

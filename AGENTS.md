@@ -35,6 +35,7 @@ uv run camp --help
 | 智慧树课程/任务发现 | `uv run camp zhs-auto courses` / `uv run camp zhs-auto tasks --course N` |
 | 智慧树任务执行 | `uv run camp zhs-auto run --course N --dry-run` (确认后去掉 `--dry-run`) |
 | 多平台任务 | `uv run camp task --platform <zhihuishu\|uplus\|chaoxing\|duifene\|xuetangx> courses / tasks --course N / status / run` |
+| 实验产物保留 | `uv run camp task --platform <平台> run --course N --keep-artifacts` / `--discard-artifacts` (要求提交代码时自动保留, 不明确时 run 前询问) |
 | 平台交互核验 | `uv run camp task verify --all --timeout 600` (每平台弹出科目选择页, 选课后打开具体作业供人工核验) |
 | AI 解题用量 | `uv run camp token-stats` |
 
@@ -50,6 +51,7 @@ uv run camp --help
 - `$CAMP_HOME/data/out/`: 解析后的缓存和导出归档
 - `$CAMP_HOME/.auth/<平台>/`: 登录态
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
+- 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
 
 配置模板在 `examples/`, 不放进代码: `examples/app.json`, `examples/semester.json`, `examples/credentials.json`.
 `camp init` 会把模板复制到本机配置目录, 已存在的文件不覆盖.
@@ -69,7 +71,7 @@ camp/
   processing/      业务编排: sync.py 全平台同步, homework.py 跨平台作业汇总
   output/          产出层: grid.py 课表渲染, exporter.py 导出, ical.py .ics 生成, mail.py 邮件
   solve/           AI 解题子系统: cache/validator/normalizer/bridge/usage/ocr
-  task/            平台无关任务层: contracts/registry/store/selection/scheduler/runner/verify
+  task/            平台无关任务层: contracts/registry/store/selection/scheduler/artifacts/runner/verify
   adapters/<platform>/task_adapter.py 各平台深层任务适配器 (zhihuishu/uplus/chaoxing/duifene/xuetangx)
   execute/zhihuishu/ 智慧树深层执行: adapter, exam_control/plan/batch/live, homework_live, ai_eval_live, runner (兼容 shim)
 .opencode/agents/exam-answer.md  最小答题 agent (隔离上下文)

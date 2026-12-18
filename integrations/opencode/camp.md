@@ -63,6 +63,7 @@ $ARGUMENTS
 - 普通课程作业 (U+ 提交等) 只抓题 / 讲思路 / 检查, 不代写不代交; `hw submit --yes` 必须用户明确确认.
 - 智慧树深层任务用 `zhs-auto` 或 `camp task --platform zhihuishu`: 先 `--dry-run` 展示可执行任务请用户确认, 同意后才真正运行 (需要桥接时先启动 `camp bridge`); 结果简洁转述状态和产物路径.
 - `camp task --platform <p> courses/tasks/status` 可离线/在线查询 5 个平台的任务快照; 目前只有智慧树接入深层执行, 其它平台 `run` 仅支持到 `--dry-run`, `verify` 用于人工核验科目与作业打开流程, 不做任何提交.
+- 实验类任务: 任务要求提交代码或项目工程时自动保留过程产物到 `<作业根>/<科目>/<作业名>/` (作业根由 `config/app.json` 的 `paths.homework_dir` 配置, 默认 `CAMP_HOME` 同级 `Homeworks`); 任务描述不明确时在 run 前询问用户, 也可显式传 `--keep-artifacts` / `--discard-artifacts`; 作业文件夹内直接放项目本体, 最终提交物放 `artifacts/`.
 - 登录遇到扫码 / 滑块 / 验证码, 只提示用户手工完成, 不代拖不猜密码.
 - 输出保持简短, 只给结论和必要的下一步命令; 选了纯文本描述时不要用 Markdown 排版; 导出图片时附上图片路径.
 - 汇报作业清单时, 每个科目必须附上该科目的直通链接 (list_url); 不能只给文件名, 不能省略链接.

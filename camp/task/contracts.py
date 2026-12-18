@@ -320,6 +320,8 @@ class TaskState:
     finished_at: str = ""
     error: str = ""
     artifacts: list[str] = field(default_factory=list)
+    workspace_dir: str = ""
+    keep_artifacts: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
@@ -349,6 +351,8 @@ class TaskState:
             "updated_at",
             "finished_at",
             "error",
+            "workspace_dir",
+            "keep_artifacts",
         }
         return cls(
             platform=platform,
@@ -361,6 +365,8 @@ class TaskState:
             finished_at=str(raw.get("finished_at") or ""),
             error=str(raw.get("error") or ""),
             artifacts=artifacts,
+            workspace_dir=str(raw.get("workspace_dir") or ""),
+            keep_artifacts=raw.get("keep_artifacts") is True,
             extra={k: v for k, v in raw.items() if k not in known},
         )
 
@@ -379,6 +385,10 @@ class TaskState:
             data["finished_at"] = self.finished_at
         if self.error:
             data["error"] = self.error
+        if self.workspace_dir:
+            data["workspace_dir"] = self.workspace_dir
+        if self.keep_artifacts:
+            data["keep_artifacts"] = True
         return data
 
 
@@ -400,9 +410,11 @@ class JobSpec:
     cmd: list[str]
     env: dict[str, str]
     run_dir: str
+    workspace_dir: str = ""
+    keep_artifacts: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "task_id": self.task_id,
             "index": self.index,
             "kind": self.kind,
@@ -411,3 +423,8 @@ class JobSpec:
             "env": dict(self.env),
             "run_dir": self.run_dir,
         }
+        if self.workspace_dir:
+            data["workspace_dir"] = self.workspace_dir
+        if self.keep_artifacts:
+            data["keep_artifacts"] = True
+        return data

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from camp.solve.cache import atomic_write_json
-from camp.task import scheduler
+from camp.task import artifacts, scheduler
 from camp.task.contracts import (
     CourseListResult,
     CourseRef,
@@ -188,6 +188,26 @@ def _load_or_discover_for_run(
     return results
 
 
+def _artifact_decision(args: argparse.Namespace, task: TaskRef) -> bool | None:
+    if getattr(args, "keep_artifacts", False):
+        return True
+    if getattr(args, "discard_artifacts", False):
+        return False
+    return artifacts.decide_keep_artifacts(task)
+
+
+def _ask_keep_artifacts(course: CourseRef, task: TaskRef, target: Path) -> bool:
+    prompt = (
+        f"[产物] 任务 [{course.name}] {task.title} 是否保留过程产物到 "
+        f"{target}? [y/N]: "
+    )
+    try:
+        answer = input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return answer.strip().lower() in ("y", "yes", "1", "是", "保留", "true")
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     adapter: PlatformTaskAdapter = args.adapter
     ctx = _context(adapter, args)
@@ -217,10 +237,16 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     print(f"\n本次选中的可执行任务共 {len(selected_tasks)} 个:")
     for course, task in selected_tasks:
-        print(
+        line = (
             f"  课程{course.index} [{task.index}] {task.kind} "
             f"taskId={task.task_id} {task.title}"
         )
+        decision = _artifact_decision(args, task)
+        if decision is True:
+            line += f" | 保留产物 -> {artifacts.preview_assignment_dir(course, task)}"
+        elif decision is None:
+            line += " | 产物保留待确认"
+        print(line)
     if args.dry_run:
         print("dry-run 模式, 未实际执行任务.")
         return 0
@@ -247,7 +273,15 @@ def cmd_run(args: argparse.Namespace) -> int:
                 print(f"[跳过] 已完成 taskId={task_id} [{task.index}] {task.title}")
                 skipped_done += 1
                 continue
+        decision = _artifact_decision(args, task)
+        if decision is None:
+            decision = _ask_keep_artifacts(
+                course, task, artifacts.preview_assignment_dir(course, task)
+            )
         job = adapter.build_job(run_ctx, course, task, run_dir)
+        workspace = artifacts.apply_artifact_decision(job, course, task, bool(decision))
+        if workspace is not None:
+            print(f"[产物] taskId={task_id} 过程产物目录: {workspace}")
         grouped.setdefault(run_dir, []).append(job.to_dict())
 
     if not grouped:
@@ -317,6 +351,12 @@ def cmd_status(args: argparse.Namespace) -> int:
             tasks = [t for t in tasks if t.get("actionable")]
         rows: list[dict[str, Any]] = []
         counts = {"done": 0, "failed": 0, "running": 0, "pending": 0, "other": 0}
+        manifest = load_snapshot(course_dir / "dispatch_manifest.json") or {}
+        workspace_by_task = {
+            str(job.get("task_id") or ""): str(job.get("workspace_dir") or "")
+            for job in (manifest.get("jobs") or [])
+            if isinstance(job, dict)
+        }
         for task in tasks:
             task_id = str(task.get("task_id") or "")
             state = read_state(task_state_path(course_dir, task_id))
@@ -335,6 +375,11 @@ def cmd_status(args: argparse.Namespace) -> int:
             if state:
                 finished = str(state.get("finished_at") or state.get("updated_at") or "")
             error = str((state or {}).get("error") or "")
+            workspace_dir = str(
+                (state or {}).get("workspace_dir")
+                or workspace_by_task.get(task_id)
+                or ""
+            )
             rows.append({
                 "index": task.get("index"),
                 "task_id": task_id,
@@ -345,6 +390,7 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "finished_at": finished,
                 "updated_at": str((state or {}).get("updated_at") or ""),
                 "error": error,
+                "workspace_dir": workspace_dir,
             })
         total = len(rows)
         item = {
@@ -388,6 +434,8 @@ def cmd_status(args: argparse.Namespace) -> int:
                 f"  [{row['index']:>3}] {flag:<18} {row['kind'] or '-':<8} "
                 f"{when:<19} {row['title']}"
             )
+            if row["workspace_dir"]:
+                line += f" | 产物: {row['workspace_dir']}"
             if row["error"]:
                 line += f" | {row['error'][:100]}"
             print(line)
@@ -456,6 +504,9 @@ def build_parser(
     p_run.add_argument("--concurrency", type=int, default=3, help="并发执行任务数, 默认 3")
     p_run.add_argument("--wait", action="store_true", help="前台等待全部完成 (默认后台异步执行, 立即返回)")
     p_run.add_argument("--fresh", action="store_true", help="重新执行已提交过的任务 (默认跳过已完成)")
+    artifact_group = p_run.add_mutually_exclusive_group()
+    artifact_group.add_argument("--keep-artifacts", action="store_true", help="实验任务保留过程产物到作业目录")
+    artifact_group.add_argument("--discard-artifacts", action="store_true", help="实验任务不保留过程产物")
     p_run.set_defaults(func=cmd_run)
 
     if include_verify:
