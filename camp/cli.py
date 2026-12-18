@@ -878,6 +878,9 @@ def cal_sync(
 
         env = dict(os.environ)
         env["CAMP_BOARD_DIR"] = str(board_dir)
+        phone_adb = settings.phone_adb()
+        if phone_adb:
+            env["CAMP_ADB_ADDRESS"] = phone_adb
         try:
             subprocess.run(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],

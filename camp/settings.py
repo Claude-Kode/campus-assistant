@@ -135,6 +135,11 @@ def sync_hook() -> Path | None:
     return path
 
 
+def phone_adb() -> str:
+    """可选: 手机无线 ADB 地址, 例如 192.168.17.105:5555 或 Tailscale IP:5555."""
+    return str((load().get("paths") or {}).get("phone_adb") or "").strip()
+
+
 def excluded_courses() -> list[str]:
     raw = load().get("exclude_courses") or []
     return [str(x) for x in raw if str(x).strip()]

@@ -58,6 +58,7 @@
   "paths": {
     "atrust_tray": "",
     "homework_dir": "",
-    "sync_hook": ""
+    "sync_hook": "",
+    "phone_adb": ""
   }
 }
