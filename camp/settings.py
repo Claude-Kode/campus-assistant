@@ -124,6 +124,11 @@ def board_dir() -> Path:
     return _configured_path("board_dir", DATA_DIR / "board")
 
 
+def publish_dir() -> Path:
+    """托管用静态 feed 输出目录; 默认 data/publish."""
+    return _configured_path("publish_dir", DATA_DIR / "publish")
+
+
 def sync_hook() -> Path | None:
     """可选: camp cal sync 写完本地文件后执行的后置同步脚本."""
     raw = str((load().get("paths") or {}).get("sync_hook") or "").strip()

@@ -102,6 +102,18 @@ class IcalTests(unittest.TestCase):
                 )
                 self.assertFalse(stale.exists())
 
+    def test_export_feed_ics_fixed_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
+                path = exporter.export_feed_ics(
+                    sample_data(), date(2026, 12, 14), days=14, out_dir=tmp
+                )
+            self.assertEqual(path.name, "feed.ics")
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("BEGIN:VCALENDAR", text)
+            self.assertIn("软件过程与项目管理", text)
+            self.assertIn("数据结构综合设计 答辩", text)
+
     def test_export_board_markdown_creates_seven_day_cards(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             stale = Path(tmp) / "未来14天日程.md"

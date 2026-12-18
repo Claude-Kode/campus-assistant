@@ -176,6 +176,7 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 `paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
 `paths.sync_hook` 可选, 配置后 `camp cal sync` 写完本地文件会执行该后置脚本, 可用于 ADB 直推手机目录作为 Syncthing 的即时兜底.
 `paths.phone_adb` 可选, 无线 ADB 地址 (例如 `192.168.17.105:5555`), 后置脚本会优先通过该地址连接手机, 失败时再尝试 USB ADB.
+`camp cal sync` 还会输出固定的 `data/publish/feed.ics`, 可用于 GitHub Pages/网盘静态托管; 手机端 KashCal 可以通过 ICS 订阅 URL 拉取并在小组件上点刷新同步.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:

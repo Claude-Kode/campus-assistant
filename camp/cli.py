@@ -869,8 +869,10 @@ def cal_sync(
     result = exporter.export_radicale_calendar(data, start, days)
     board_paths = exporter.export_board_markdown(data, start, board_days)
     board_dir = board_paths[0].parent if board_paths else settings.board_dir()
+    feed_path = exporter.export_feed_ics(data, start, days)
     console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
     console.print(f"board: {board_dir} ({len(board_paths)} 张按天卡片)")
+    console.print(f"feed: {feed_path}")
     hook = settings.sync_hook()
     if hook and hook.exists():
         import os
@@ -878,6 +880,7 @@ def cal_sync(
 
         env = dict(os.environ)
         env["CAMP_BOARD_DIR"] = str(board_dir)
+        env["CAMP_FEED_FILE"] = str(feed_path)
         phone_adb = settings.phone_adb()
         if phone_adb:
             env["CAMP_ADB_ADDRESS"] = phone_adb
