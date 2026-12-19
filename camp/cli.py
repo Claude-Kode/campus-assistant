@@ -590,6 +590,57 @@ def semester_cmd(
     console.print(semester.summary(data))
 
 
+def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
+    """把日程写入 Radicale 和静态 feed, 并执行发布后置脚本."""
+    import os
+    import subprocess
+    from datetime import date
+
+    from camp import settings
+    from camp.data import agenda
+    from camp.output import exporter
+
+    if start is None:
+        start = date.today()
+    data = agenda.load()
+    result = exporter.export_radicale_calendar(data, start, days)
+    feed_path = exporter.export_feed_ics(data, start, days)
+    hook = settings.sync_hook()
+    if hook and hook.exists():
+        env = dict(os.environ)
+        env["CAMP_FEED_FILE"] = str(feed_path)
+        try:
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
+                env=env,
+                timeout=120,
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except Exception as exc:
+            console.print(f"[yellow]同步后置脚本失败: {exc}[/]")
+    return result, feed_path
+
+
+def _auto_sync_calendar(target_day: str | None = None) -> None:
+    """手动改动日程后立即同步到手机订阅源."""
+    from datetime import date
+
+    days = 60
+    if target_day:
+        try:
+            delta = (date.fromisoformat(target_day) - date.today()).days + 1
+            days = max(days, delta)
+        except ValueError:
+            pass
+    try:
+        result, _ = _sync_calendar(days=days)
+        console.print(f"已同步手机日程 ({result['events']} 个事件)")
+    except Exception as exc:
+        console.print(f"[yellow]手机同步失败: {exc}[/]")
+
+
 @cal_app.command("add")
 def cal_add(
     title: str = typer.Argument(..., help="事项名称"),
@@ -636,6 +687,7 @@ def cal_add(
 
     agenda.save(data)
     console.print(f"已添加 #{event['id']}  {title}")
+    _auto_sync_calendar(day or (event.get("date") if not weekday else None))
 
 
 @cal_app.command("week")
@@ -688,6 +740,7 @@ def cal_rm(event_id: int = typer.Argument(..., help="事件 id")) -> None:
         raise SystemExit(f"没有 id={event_id} 的日程")
     agenda.save(data)
     console.print(f"已删除 #{event_id}  {event.get('title')}")
+    _auto_sync_calendar(event.get("date"))
 
 
 @cal_app.command("edit")
@@ -746,6 +799,7 @@ def cal_edit(
         return
     agenda.save(data)
     console.print(f"已修改 #{event_id}: {', '.join(changed)}  ->  {event.get('title')}")
+    _auto_sync_calendar(day or event.get("date"))
 
 
 @cal_app.command("skip")
@@ -798,6 +852,7 @@ def cal_skip(
         console.print(f"  跳过日期: {event['skip_dates']}")
     if event.get("paused"):
         console.print("  状态: 已暂停")
+    _auto_sync_calendar(event.get("date"))
 
 
 @cal_app.command("export")
@@ -848,39 +903,15 @@ def cal_sync(
     """把未来 N 天日程同步到 Radicale 日历和静态 feed.ics."""
     from datetime import date, datetime
 
-    from camp import settings
-    from camp.data import agenda
-    from camp.output import exporter
-
     try:
         start = datetime.strptime(day, "%Y-%m-%d").date() if day else date.today()
     except ValueError:
         raise SystemExit("日期格式应为 YYYY-MM-DD")
     if days < 1:
         raise SystemExit("--days 必须 >= 1")
-    data = agenda.load()
-    result = exporter.export_radicale_calendar(data, start, days)
-    feed_path = exporter.export_feed_ics(data, start, days)
+    result, feed_path = _sync_calendar(start, days)
     console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
     console.print(f"feed: {feed_path}")
-    hook = settings.sync_hook()
-    if hook and hook.exists():
-        import os
-        import subprocess
-
-        env = dict(os.environ)
-        env["CAMP_FEED_FILE"] = str(feed_path)
-        try:
-            subprocess.run(
-                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
-                env=env,
-                timeout=30,
-                check=False,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        except Exception as exc:
-            console.print(f"[yellow]同步后置脚本失败: {exc}[/]")
 
 
 @cal_app.command("import")
