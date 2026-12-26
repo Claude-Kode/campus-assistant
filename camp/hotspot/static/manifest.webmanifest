@@ -1,0 +1,23 @@
+{
+  "name": "校园日程",
+  "short_name": "日程",
+  "description": "热点直连的实时校园日程",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eaf1f4",
+  "theme_color": "#102a43",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -137,6 +137,29 @@ def bridge_cmd() -> None:
     bridge.main()
 
 
+@app.command("hotspot")
+def hotspot_cmd(
+    port: int = typer.Option(8766, "--port", "-p", help="监听端口"),
+    host: str = typer.Option("0.0.0.0", "--host", help="监听地址"),
+    mdns: bool = typer.Option(True, "--mdns/--no-mdns", help="广播 camp.local 方便手机访问"),
+) -> None:
+    """启动热点日程服务: 手机浏览器打开后日程变更自动实时出现."""
+    from camp.hotspot import server
+
+    ip = server.primary_ip()
+    console.print("[bold]热点日程服务[/]")
+    if mdns:
+        console.print(f"  手机访问: [cyan]http://{server.DEFAULT_HOSTNAME}:{port}/[/]  (如浏览器不支持 .local 改用直连地址)")
+    console.print(f"  直连地址: [cyan]http://{ip}:{port}/[/]")
+    console.print(f"  CalDAV  : http://{ip}:5232/camp/camp-calendar/")
+    console.print("[dim]电脑更新日程后手机会自动刷新; 按 Ctrl+C 停止[/]")
+    try:
+        server.serve(host=host, port=port, enable_mdns=mdns)
+    except OSError as exc:
+        console.print(f"[red]启动失败: {exc}[/]")
+        raise SystemExit(1)
+
+
 @app.command("zhs-auto", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
 def zhs_auto_cmd(ctx: typer.Context) -> None:
     """智慧树任务入口: 透传参数给 camp.execute.zhihuishu.runner.
