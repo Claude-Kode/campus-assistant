@@ -7,6 +7,7 @@ import socket
 import struct
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from datetime import date, datetime
 from unittest.mock import patch
@@ -129,6 +130,98 @@ class HotspotTests(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=3)
+
+    def test_discovery_reply(self) -> None:
+        reply = server.discovery_reply(b"CAMP_DISCOVER", "192.168.1.5", 8766)
+        self.assertIsNotNone(reply)
+        payload = json.loads(reply.decode("utf-8"))
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["ip"], "192.168.1.5")
+        self.assertEqual(payload["port"], 8766)
+        self.assertIsNone(server.discovery_reply(b"OTHER", "192.168.1.5", 8766))
+
+    def test_update_and_delete_event_api(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cal_path = Path(tmp) / "calendar.json"
+            cal_path.write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "semester_start": "2026-08-31",
+                        "events": [
+                            {
+                                "id": 1,
+                                "title": "旧标题",
+                                "date": "2026-12-31",
+                                "start": "10:00",
+                                "end": "11:40",
+                                "place": "旧地点",
+                            }
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            stop_event = threading.Event()
+            with patch.object(server.agenda, "PATH", cal_path), patch.object(
+                server.exporter,
+                "export_radicale_calendar",
+                return_value={"events": 1, "removed": 0, "files": []},
+            ):
+                httpd = server.HotspotServer(("127.0.0.1", 0), server.HotspotHandler, stop_event)
+                thread = threading.Thread(
+                    target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+                )
+                thread.start()
+                try:
+                    port = httpd.server_address[1]
+                    body = json.dumps(
+                        {"title": "新标题", "time": "09:00-10:30", "place": "新地点"}
+                    ).encode("utf-8")
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/api/events/1",
+                        data=body,
+                        method="POST",
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        payload = json.loads(resp.read().decode("utf-8"))
+                    self.assertTrue(payload["ok"])
+                    self.assertEqual(payload["event"]["title"], "新标题")
+                    self.assertEqual(payload["event"]["start"], "09:00")
+                    self.assertEqual(payload["event"]["end"], "10:30")
+                    saved = json.loads(cal_path.read_text(encoding="utf-8"))
+                    self.assertEqual(saved["events"][0]["title"], "新标题")
+                    self.assertEqual(saved["events"][0]["place"], "新地点")
+
+                    bad = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/api/events/1",
+                        data=json.dumps({"title": ""}).encode("utf-8"),
+                        method="POST",
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with self.assertRaises(urllib.error.HTTPError) as ctx:
+                        urllib.request.urlopen(bad, timeout=5)
+                    self.assertEqual(ctx.exception.code, 400)
+
+                    delete_req = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/api/events/1", method="DELETE"
+                    )
+                    with urllib.request.urlopen(delete_req, timeout=5) as resp:
+                        deleted = json.loads(resp.read().decode("utf-8"))
+                    self.assertTrue(deleted["ok"])
+                    saved = json.loads(cal_path.read_text(encoding="utf-8"))
+                    self.assertEqual(saved["events"], [])
+                finally:
+                    stop_event.set()
+                    httpd.shutdown()
+                    httpd.server_close()
+                    thread.join(timeout=3)
 
     def test_sse_sends_hello(self) -> None:
         stop_event = threading.Event()

@@ -1,4 +1,6 @@
 .venv/
+android/build/
+android/debug.keystore
 __pycache__/
 *.py[cod]
 .pytest_cache/

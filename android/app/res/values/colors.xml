@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#102A43</color>
+    <color name="ink_soft">#8FB0C9</color>
+    <color name="widget_bg">#142F48</color>
+    <color name="row_bg">#1B3B57</color>
+    <color name="row_bg_pressed">#27506F</color>
+    <color name="accent">#FF9166</color>
+    <color name="blue">#1766E0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="danger">#D92D20</color>
+    <color name="danger_bg">#4A2528</color>
+    <color name="dialog_bg">#FFFFFF</color>
+    <color name="input_bg">#F4F8FB</color>
+    <color name="input_stroke">#C7D6E2</color>
+    <color name="text_soft">#5D7488</color>
+</resources>

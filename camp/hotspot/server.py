@@ -14,6 +14,7 @@ http://camp.local:8766/ 访问 (需浏览器支持 .local 解析).
 from __future__ import annotations
 
 import json
+import re
 import socket
 import struct
 import threading
@@ -24,14 +25,103 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from camp.data import agenda, semester
-from camp.output import ical
+from camp.output import exporter, ical
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 DEFAULT_HOSTNAME = "camp.local"
 DEFAULT_PORT = 8766
+DISCOVERY_PORT = 8767
+DISCOVERY_MESSAGE = b"CAMP_DISCOVER"
 MDNS_ADDRESS = "224.0.0.251"
 MDNS_PORT = 5353
 WEEKDAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+_DATA_LOCK = threading.RLock()
+
+
+class EventOpError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+def _parse_event_path(path: str) -> int | None:
+    match = re.fullmatch(r"/api/events/([^/]+)", path)
+    if not match:
+        return None
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return None
+
+
+def _save_and_sync(data: dict) -> None:
+    agenda.save(data)
+    exporter.export_radicale_calendar(data, date.today(), 60)
+
+
+def update_event(event_id: int, payload: dict) -> tuple[dict, list[str]]:
+    """按字段更新一条日程, 并同步到 Radicale."""
+    if not isinstance(payload, dict):
+        raise EventOpError(400, "body must be a JSON object")
+    with _DATA_LOCK:
+        data = agenda.load()
+        event = agenda.find_event(data, event_id)
+        if not event:
+            raise EventOpError(404, f"event {event_id} not found")
+        changed: list[str] = []
+        if "title" in payload:
+            title = str(payload.get("title") or "").strip()
+            if not title:
+                raise EventOpError(400, "title cannot be empty")
+            event["title"] = title
+            changed.append("title")
+        if "time" in payload and payload.get("time") is not None:
+            start, end = agenda.parse_time(str(payload["time"]))
+            if not start:
+                raise EventOpError(400, "time cannot be empty")
+            event["start"] = start
+            event["end"] = end
+            changed.append("time")
+        elif "start" in payload or "end" in payload:
+            if "start" in payload:
+                event["start"] = str(payload.get("start") or "").strip()
+            if "end" in payload:
+                event["end"] = str(payload.get("end") or "").strip()
+            changed.append("time")
+        for key in ("place", "teacher", "note"):
+            if key in payload:
+                event[key] = str(payload.get(key) or "").strip()
+                changed.append(key)
+        if "date" in payload and payload.get("date") is not None:
+            value = str(payload.get("date") or "").strip()
+            if value:
+                try:
+                    datetime.strptime(value, "%Y-%m-%d")
+                except ValueError:
+                    raise EventOpError(400, "date format should be YYYY-MM-DD")
+                event["date"] = value
+                event.pop("weekday", None)
+                event.pop("weeks", None)
+            else:
+                event.pop("date", None)
+            changed.append("date")
+        if not changed:
+            return event, []
+        _save_and_sync(data)
+        return event, changed
+
+
+def delete_event(event_id: int) -> dict:
+    """删除一条日程, 并同步到 Radicale."""
+    with _DATA_LOCK:
+        data = agenda.load()
+        event = agenda.find_event(data, event_id)
+        if not event:
+            raise EventOpError(404, f"event {event_id} not found")
+        agenda.remove_event(data, event_id)
+        _save_and_sync(data)
+        return event
 
 
 def primary_ip() -> str:
@@ -275,6 +365,59 @@ class MDNSResponder(threading.Thread):
             sock.close()
 
 
+def discovery_reply(data: bytes, ip: str, port: int) -> bytes | None:
+    """UDP 发现请求的应答报文."""
+    if data.strip() != DISCOVERY_MESSAGE:
+        return None
+    payload = {"ok": True, "ip": ip, "port": port, "name": "camp"}
+    return json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+
+class UDPDiscoveryResponder(threading.Thread):
+    """回答手机 App 的 UDP 广播发现请求, 解决热点 IP 变化和 .local 不可解析问题."""
+
+    def __init__(
+        self,
+        http_port: int = DEFAULT_PORT,
+        port: int = DISCOVERY_PORT,
+        get_ip=primary_ip,
+        stop_event: threading.Event | None = None,
+    ) -> None:
+        super().__init__(daemon=True, name="camp-discovery")
+        self.http_port = http_port
+        self.port = port
+        self.get_ip = get_ip
+        self.stop_event = stop_event or threading.Event()
+        self.error: str | None = None
+
+    def run(self) -> None:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind(("0.0.0.0", self.port))
+            sock.settimeout(1.0)
+        except OSError as exc:
+            self.error = str(exc)
+            sock.close()
+            return
+        try:
+            while not self.stop_event.is_set():
+                try:
+                    data, addr = sock.recvfrom(512)
+                except socket.timeout:
+                    continue
+                except OSError:
+                    break
+                reply = discovery_reply(data, self.get_ip(), self.http_port)
+                if reply:
+                    try:
+                        sock.sendto(reply, addr)
+                    except OSError:
+                        pass
+        finally:
+            sock.close()
+
+
 class HotspotServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -304,6 +447,19 @@ class HotspotHandler(BaseHTTPRequestHandler):
     def _send_json(self, payload: dict, status: int = 200) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self._send_bytes(status, body, "application/json; charset=utf-8")
+
+    def _read_json(self) -> dict:
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            length = 0
+        if length <= 0 or length > 1_000_000:
+            raise EventOpError(400, "invalid body")
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            raise EventOpError(400, "invalid json")
 
     def _send_file(self, name: str, content_type: str) -> None:
         path = STATIC_DIR / name
@@ -386,6 +542,54 @@ class HotspotHandler(BaseHTTPRequestHandler):
             return
         self._send_json({"ok": False, "error": "not found"}, 404)
 
+    def _handle_update(self, event_id: int) -> None:
+        try:
+            payload = self._read_json()
+            event, changed = update_event(event_id, payload)
+            self._send_json(
+                {
+                    "ok": True,
+                    "event": event,
+                    "changed": changed,
+                    "version": state_version(),
+                }
+            )
+        except EventOpError as exc:
+            self._send_json({"ok": False, "error": exc.message}, exc.status)
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+
+    def do_PATCH(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        event_id = _parse_event_path(parsed.path)
+        if event_id is None:
+            self._send_json({"ok": False, "error": "not found"}, 404)
+            return
+        self._handle_update(event_id)
+
+    def do_POST(self) -> None:  # noqa: N802
+        # Android HttpURLConnection 不支持 PATCH, 允许 POST /api/events/{id} 更新.
+        parsed = urlparse(self.path)
+        event_id = _parse_event_path(parsed.path)
+        if event_id is None:
+            self._send_json({"ok": False, "error": "not found"}, 404)
+            return
+        self._handle_update(event_id)
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        event_id = _parse_event_path(parsed.path)
+        if event_id is None:
+            self._send_json({"ok": False, "error": "not found"}, 404)
+            return
+        try:
+            event = delete_event(event_id)
+            self._send_json({"ok": True, "deleted": event, "version": state_version()})
+        except EventOpError as exc:
+            self._send_json({"ok": False, "error": exc.message}, exc.status)
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+
 
 def serve(
     host: str = "0.0.0.0",
@@ -403,6 +607,11 @@ def serve(
         responder.ready.wait(1.5)
         if responder.error:
             print(f"[mdns] unavailable: {responder.error}", flush=True)
+    discovery = UDPDiscoveryResponder(http_port=port, stop_event=stop_event)
+    discovery.start()
+    time.sleep(0.1)
+    if discovery.error:
+        print(f"[discovery] unavailable: {discovery.error}", flush=True)
     try:
         httpd.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

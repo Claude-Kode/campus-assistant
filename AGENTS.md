@@ -26,6 +26,7 @@ uv run camp --help
 | 导出日程 .ics (手机日历) | `uv run camp cal export --date YYYY-MM-DD --days N --ics` |
 | 同步手机日程 | `uv run camp cal sync --days 14` (写本机 Radicale) |
 | 热点实时日程 | `uv run camp hotspot` (手机浏览器打开 `http://camp.local:8766/`, SSE 自动刷新) |
+| 安卓桌面小组件 | `android/README.md` (构建 `pwsh -File android\build.ps1 -SdkRoot <sdk>`, 安装 `adb install -r android\build\camp-calendar-debug.apk`) |
 | 生成课表 | `uv run camp kb --week 16` 或 `uv run camp kb` (整学期) |
 | 作业清单 | `uv run camp hw list` |
 | 考试 | `uv run camp exams` |
@@ -75,7 +76,8 @@ camp/
   data/            本地数据层: agenda.py 日程事实, semester.py 校历
   processing/      业务编排: sync.py 全平台同步, homework.py 跨平台作业汇总
   output/          产出层: grid.py 课表渲染, exporter.py 导出, ical.py .ics 生成, mail.py 邮件
-  hotspot/         热点日程服务: stdlib HTTP + SSE + mDNS (camp.local) + 手机端 PWA (static/index.html)
+  hotspot/         热点日程服务: stdlib HTTP + SSE + mDNS (camp.local) + UDP 发现 (:8767) + 写接口 (POST/DELETE /api/events/{id}) + 手机端 PWA (static/index.html)
+android/           轻量原生 Android 小组件 App (纯 Java, 无 Gradle, aapt2/javac/d8/apksigner 手动构建, 见 android/README.md)
   solve/           AI 解题子系统: cache/validator/normalizer/bridge/usage/ocr
   task/            平台无关任务层: contracts/registry/store/selection/scheduler/artifacts/runner/verify
   adapters/<platform>/task_adapter.py 各平台深层任务适配器 (zhihuishu/uplus/chaoxing/duifene/xuetangx)

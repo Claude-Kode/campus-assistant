@@ -40,7 +40,8 @@ uv run camp --help
 | 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 Markdown |
 | 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
 | 手机日程同步 | `camp cal sync --days 14` | 写入本机 Radicale 日历集合, 手机通过热点 CalDAV 刷新日程 |
-| 热点实时日程 | `camp hotspot` | 局域网 HTTP + SSE 实时推送, 手机浏览器打开 `http://camp.local:8766/` 即可, 电脑改完日程自动出现无需刷新 |
+| 热点实时日程 | `camp hotspot` | 局域网 HTTP + SSE 实时推送 + UDP 发现 (:8767), 手机浏览器打开 `http://camp.local:8766/` 即可; 提供 `POST/DELETE /api/events/{id}` 写接口 |
+| 安卓桌面小组件 | `android/` | 轻量原生 App, 小组件点击条目弹编辑面板, 每条可直接点删除; 首次使用需用 Android SDK 构建并用 adb 安装, 见 `android/README.md` |
 | 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
 | 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
 | 平台 | `camp zhs / uplus / cx / dfn / xtx / sjjx` | 各平台登录与专用采集 |
