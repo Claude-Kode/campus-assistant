@@ -172,8 +172,8 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
 `exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
 `paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
-`paths.sync_hook` 可选, 配置后 `camp cal sync` 写完本地文件会执行该后置脚本, 用于发布 `data/publish/feed.ics`.
-`camp cal sync` 还会输出固定的 `data/publish/feed.ics`, 可用于 GitHub Pages/网盘静态托管; 手机端 KashCal 可以通过 ICS 订阅 URL 拉取并在小组件上点刷新同步.
+`paths.sync_hook` 可选, 配置后 `camp cal sync` 写完本地文件会在后台启动该后置脚本 (不阻塞命令), 用于发布 `data/publish/feed.ics`.
+`camp cal sync` 还会输出固定的 `data/publish/feed.ics`, 可用于 GitHub Pages/网盘静态托管; 手机端 KashCal 可以通过 ICS 订阅 URL 拉取并在小组件上点刷新同步. 同一热点下也可以直接用 CalDAV 连接本机 Radicale, 修改立即可见.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:

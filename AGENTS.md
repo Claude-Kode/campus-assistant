@@ -24,7 +24,7 @@ uv run camp --help
 | 停一次课 / 整门暂停 | `uv run camp cal skip <id> --week 16` / `--pause` / `--resume` / `--undo` |
 | 导出日程 (任意天数) | `uv run camp cal export --date YYYY-MM-DD --days N` |
 | 导出日程 .ics (手机日历) | `uv run camp cal export --date YYYY-MM-DD --days N --ics` |
-| 同步手机日程 | `uv run camp cal sync --days 14` (写 Radicale 并生成 `data/publish/feed.ics`) |
+| 同步手机日程 | `uv run camp cal sync --days 14` (写 Radicale 并生成 `data/publish/feed.ics`, 后台发布 Pages) |
 | 生成课表 | `uv run camp kb --week 16` 或 `uv run camp kb` (整学期) |
 | 作业清单 | `uv run camp hw list` |
 | 考试 | `uv run camp exams` |
@@ -53,7 +53,8 @@ uv run camp --help
 - `$CAMP_HOME/.auth/<平台>/`: 登录态
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
 - 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
-- `camp cal sync` 写完本地文件后会执行可选的 `paths.sync_hook` 脚本; 当前部署用它发布 `data/publish/feed.ics` 到 GitHub Pages 静态托管, 手机 KashCal 通过 CalDAV 从 Radicale 刷新
+- `camp cal sync` 写完本地文件后在后台启动可选的 `paths.sync_hook` 脚本, 不阻塞命令; 当前部署用 `data/deploy/phone_push.ps1` 把 `data/publish/feed.ics` 推到 GitHub Pages 仓库 `Claude-Kode/camp-calendar`, 日志在 `data/deploy/phone_push.log`
+- 手机端只保留两条路: 同一热点下 CalDAV 直连本机 Radicale (`http://<电脑热点 IP>:5232/camp/camp-calendar/`, 修改立即可见); 其他网络用 KashCal 订阅 GitHub Pages `https://claude-kode.github.io/camp-calendar/feed.ics` (约 1 分钟发布, 有 10 分钟缓存); Syncthing, 看板卡片和 ADB 推送已废弃
 
 配置模板在 `examples/`, 不放进代码: `examples/app.json`, `examples/semester.json`, `examples/credentials.json`.
 `camp init` 会把模板复制到本机配置目录, 已存在的文件不覆盖.

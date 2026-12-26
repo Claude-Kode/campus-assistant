@@ -514,6 +514,7 @@ def sync_cmd(
     needs = [p for p, s in results.items() if isinstance(s, str) and s.startswith("needs_")]
     if needs:
         console.print(f"[yellow]需要人工: {', '.join(needs)}[/]")
+    _auto_sync_calendar()
 
 
 @app.command("sync-status")
@@ -591,7 +592,7 @@ def semester_cmd(
 
 
 def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
-    """把日程写入 Radicale 和静态 feed, 并执行发布后置脚本."""
+    """把日程写入 Radicale 和静态 feed, 并在后台启动发布后置脚本."""
     import os
     import subprocess
     from datetime import date
@@ -610,13 +611,19 @@ def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
         env = dict(os.environ)
         env["CAMP_FEED_FILE"] = str(feed_path)
         try:
-            subprocess.run(
+            kwargs: dict = {
+                "env": env,
+                "stdin": subprocess.DEVNULL,
+                "stdout": subprocess.DEVNULL,
+                "stderr": subprocess.DEVNULL,
+                "close_fds": True,
+            }
+            if os.name == "nt":
+                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            # 后台发布, 不让 git push 和 Pages 轮询阻塞当前命令.
+            subprocess.Popen(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
-                env=env,
-                timeout=120,
-                check=False,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+                **kwargs,
             )
         except Exception as exc:
             console.print(f"[yellow]同步后置脚本失败: {exc}[/]")
@@ -624,7 +631,7 @@ def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
 
 
 def _auto_sync_calendar(target_day: str | None = None) -> None:
-    """手动改动日程后立即同步到手机订阅源."""
+    """手动改动日程后立即同步到手机订阅源 (GitHub Pages 发布在后台进行)."""
     from datetime import date
 
     days = 60
@@ -928,6 +935,7 @@ def cal_import(
     ex_label = {"live": "实时", "cache": "考试缓存", "none": "无缓存"}.get(ex_source, ex_source)
     console.print(f"课表({label}): 新增 {added} 条, 覆盖旧课程 {removed} 条")
     console.print(f"考试({ex_label}): 新增 {ex_added} 条, 覆盖旧考试 {ex_removed} 条")
+    _auto_sync_calendar()
 
 
 # ---------------------------------------------------------------- 学习通

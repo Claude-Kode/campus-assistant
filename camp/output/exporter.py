@@ -63,6 +63,26 @@ def export_schedule(
     return md_path
 
 
+def _semantic_lines(text: str) -> list[str]:
+    """去掉每次生成都会变化的 DTSTAMP 行, 只保留日程语义内容."""
+    return [
+        line
+        for line in text.replace("\r\n", "\n").splitlines()
+        if not line.startswith("DTSTAMP:")
+    ]
+
+
+def _ics_unchanged(path: Path, text: str) -> bool:
+    """已有文件和待写入内容语义一致时返回 True, 避免无谓重写和同步抖动."""
+    if not path.exists():
+        return False
+    try:
+        existing = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return _semantic_lines(existing) == _semantic_lines(text)
+
+
 def export_radicale_calendar(
     data: dict,
     start=None,
@@ -93,11 +113,14 @@ def export_radicale_calendar(
             if rendered is None:
                 continue
             name, text = rendered
-            tmp = collection / f".{name}.tmp"
-            tmp.write_bytes(text.encode("utf-8"))
-            tmp.replace(collection / name)
+            dest = collection / name
             written.add(name)
             event_count += 1
+            if _ics_unchanged(dest, text):
+                continue
+            tmp = collection / f".{name}.tmp"
+            tmp.write_bytes(text.encode("utf-8"))
+            tmp.replace(dest)
 
     removed = 0
     for old in collection.glob("camp-*.ics"):
@@ -130,9 +153,10 @@ def export_feed_ics(
     out.mkdir(parents=True, exist_ok=True)
     path = out / "feed.ics"
     text = ical.render_ics(data, start, count, title="校园日程")
-    tmp = out / ".feed.ics.tmp"
-    tmp.write_bytes(text.encode("utf-8"))
-    tmp.replace(path)
+    if not _ics_unchanged(path, text):
+        tmp = out / ".feed.ics.tmp"
+        tmp.write_bytes(text.encode("utf-8"))
+        tmp.replace(path)
     return path
 
 def export_schedule_ics(
