@@ -39,7 +39,7 @@ uv run camp --help
 | 教务 | `camp refresh` | 检查并拉起 aTrust -> 续期 TGC -> 查考试 |
 | 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 Markdown |
 | 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
-| 手机日程同步 | `camp cal sync --days 14` | 写入 Radicale 日历集合并生成 `data/publish/feed.ics`, 手机通过 CalDAV 刷新日程 |
+| 手机日程同步 | `camp cal sync --days 14` | 写入本机 Radicale 日历集合, 手机通过热点 CalDAV 刷新日程 |
 | 热点实时日程 | `camp hotspot` | 局域网 HTTP + SSE 实时推送, 手机浏览器打开 `http://camp.local:8766/` 即可, 电脑改完日程自动出现无需刷新 |
 | 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
 | 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
@@ -173,8 +173,8 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
 `exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
 `paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
-`camp cal sync` 会把未来日程写入本机 Radicale 日历集合并输出固定的 `data/publish/feed.ics` 备份.
-手机端在同一热点/局域网下有两种方式: 浏览器打开 `camp hotspot` 提供的 `http://camp.local:8766/` (SSE 自动更新, 无需刷新, 可添加到主屏幕), 或用 CalDAV 连接本机 Radicale (`http://<电脑热点 IP>:5232/camp/camp-calendar/`). 不再使用 GitHub Pages 等外部托管.
+`camp cal sync` 会把未来日程写入本机 Radicale 日历集合.
+手机端在同一热点/局域网下有两种方式: 浏览器打开 `camp hotspot` 提供的 `http://camp.local:8766/` (SSE 自动更新, 无需刷新, 可添加到主屏幕; `/feed.ics` 实时生成可按需订阅), 或用 CalDAV 连接本机 Radicale (`http://<电脑热点 IP>:5232/camp/camp-calendar/`). 不再使用 GitHub Pages 或其他外部托管.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:

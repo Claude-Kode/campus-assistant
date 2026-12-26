@@ -614,47 +614,21 @@ def semester_cmd(
     console.print(semester.summary(data))
 
 
-def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
-    """把日程写入 Radicale 和静态 feed, 并在后台启动发布后置脚本."""
-    import os
-    import subprocess
+def _sync_calendar(start=None, days: int = 14) -> dict:
+    """把日程写入本机 Radicale 日历集合 (热点 CalDAV)."""
     from datetime import date
 
-    from camp import settings
     from camp.data import agenda
     from camp.output import exporter
 
     if start is None:
         start = date.today()
     data = agenda.load()
-    result = exporter.export_radicale_calendar(data, start, days)
-    feed_path = exporter.export_feed_ics(data, start, days)
-    hook = settings.sync_hook()
-    if hook and hook.exists():
-        env = dict(os.environ)
-        env["CAMP_FEED_FILE"] = str(feed_path)
-        try:
-            kwargs: dict = {
-                "env": env,
-                "stdin": subprocess.DEVNULL,
-                "stdout": subprocess.DEVNULL,
-                "stderr": subprocess.DEVNULL,
-                "close_fds": True,
-            }
-            if os.name == "nt":
-                kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            # 后台执行可选的同步后置脚本, 不阻塞当前命令.
-            subprocess.Popen(
-                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
-                **kwargs,
-            )
-        except Exception as exc:
-            console.print(f"[yellow]同步后置脚本失败: {exc}[/]")
-    return result, feed_path
+    return exporter.export_radicale_calendar(data, start, days)
 
 
 def _auto_sync_calendar(target_day: str | None = None) -> None:
-    """手动改动日程后立即同步到 Radicale 和本地 feed.ics."""
+    """手动改动日程后立即写入 Radicale; 热点网页通过 SSE 自动刷新."""
     from datetime import date
 
     days = 60
@@ -665,7 +639,7 @@ def _auto_sync_calendar(target_day: str | None = None) -> None:
         except ValueError:
             pass
     try:
-        result, _ = _sync_calendar(days=days)
+        result = _sync_calendar(days=days)
         console.print(f"已同步手机日程 ({result['events']} 个事件)")
     except Exception as exc:
         console.print(f"[yellow]手机同步失败: {exc}[/]")
@@ -930,7 +904,7 @@ def cal_sync(
     day: str = typer.Option(None, "--date", "-d", help="起始日期 YYYY-MM-DD, 默认今天"),
     days: int = typer.Option(14, "--days", "-n", help="同步未来多少天的日程, 默认 14 天"),
 ) -> None:
-    """把未来 N 天日程同步到 Radicale 日历和静态 feed.ics."""
+    """把未来 N 天日程同步到本机 Radicale 日历集合."""
     from datetime import date, datetime
 
     try:
@@ -939,9 +913,8 @@ def cal_sync(
         raise SystemExit("日期格式应为 YYYY-MM-DD")
     if days < 1:
         raise SystemExit("--days 必须 >= 1")
-    result, feed_path = _sync_calendar(start, days)
+    result = _sync_calendar(start, days)
     console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
-    console.print(f"feed: {feed_path}")
 
 
 @cal_app.command("import")

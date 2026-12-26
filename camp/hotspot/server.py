@@ -4,7 +4,7 @@
   GET /              手机端实时日程页 (PWA)
   GET /api/state     未来 N 天日程 JSON
   GET /api/stream    SSE 推送, calendar.json 一变就通知手机
-  GET /feed.ics      本地 feed.ics 备份
+  GET /feed.ics      实时生成的 iCalendar (热点 ICS 订阅)
   GET /health        健康检查
 
 同时通过 mDNS 广播 camp.local, 热点 IP 变化时手机仍可用
@@ -23,8 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from camp import settings
 from camp.data import agenda, semester
+from camp.output import ical
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 DEFAULT_HOSTNAME = "camp.local"
@@ -289,7 +289,7 @@ class HotspotHandler(BaseHTTPRequestHandler):
     server_version = "camp-hotspot/1.0"
 
     def log_message(self, format: str, *args) -> None:  # noqa: A002
-        return
+        print(f"[http] {self.client_address[0]} {format % args}", flush=True)
 
     def _send_bytes(self, status: int, body: bytes, content_type: str) -> None:
         self.send_response(status)
@@ -372,11 +372,14 @@ class HotspotHandler(BaseHTTPRequestHandler):
             self._stream()
             return
         if path == "/feed.ics":
-            feed = settings.publish_dir() / "feed.ics"
-            if feed.is_file():
-                self._send_bytes(200, feed.read_bytes(), "text/calendar; charset=utf-8")
-            else:
-                self._send_json({"ok": False, "error": "feed.ics not found"}, 404)
+            query = parse_qs(parsed.query)
+            try:
+                feed_days = int((query.get("days") or ["30"])[0])
+            except ValueError:
+                feed_days = 30
+            feed_days = max(1, min(feed_days, 60))
+            text = ical.render_ics(agenda.load(), date.today(), feed_days, title="校园日程")
+            self._send_bytes(200, text.encode("utf-8"), "text/calendar; charset=utf-8")
             return
         if path == "/health":
             self._send_json({"ok": True, "ip": primary_ip(), "version": state_version()})

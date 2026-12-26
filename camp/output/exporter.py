@@ -137,28 +137,6 @@ def export_radicale_calendar(
         "files": sorted(written),
     }
 
-def export_feed_ics(
-    data: dict,
-    start=None,
-    days: int = 14,
-    out_dir: str | Path | None = None,
-) -> Path:
-    """写固定文件名 feed.ics, 用于本地归档或后续自建订阅服务."""
-    from camp import settings
-    from camp.output import ical
-
-    start = start or date.today()
-    count = max(1, int(days))
-    out = Path(out_dir) if out_dir else settings.publish_dir()
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / "feed.ics"
-    text = ical.render_ics(data, start, count, title="校园日程")
-    if not _ics_unchanged(path, text):
-        tmp = out / ".feed.ics.tmp"
-        tmp.write_bytes(text.encode("utf-8"))
-        tmp.replace(path)
-    return path
-
 def export_schedule_ics(
     data: dict,
     start=None,

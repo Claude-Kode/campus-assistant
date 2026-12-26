@@ -118,6 +118,12 @@ class HotspotTests(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/manifest.webmanifest", timeout=5) as resp:
                 manifest = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(manifest["short_name"], "日程")
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/feed.ics", timeout=5) as resp:
+                self.assertTrue(resp.headers["Content-Type"].startswith("text/calendar"))
+                self.assertIn("no-store", resp.headers["Cache-Control"])
+                feed = resp.read().decode("utf-8")
+            self.assertIn("BEGIN:VCALENDAR", feed)
+            self.assertIn("END:VCALENDAR", feed)
         finally:
             stop_event.set()
             httpd.shutdown()

@@ -105,44 +105,24 @@ class IcalTests(unittest.TestCase):
     def test_export_skips_unchanged_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             collection = Path(tmp) / "camp-calendar"
-            feed_dir = Path(tmp) / "publish"
             with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
                 exporter.export_radicale_calendar(
                     sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
-                )
-                feed = exporter.export_feed_ics(
-                    sample_data(), date(2026, 12, 14), days=14, out_dir=feed_dir
                 )
                 event_file = collection / "camp-7-20261216-0800.ics"
-                for path in (event_file, feed):
-                    lines = path.read_text(encoding="utf-8").splitlines(True)
-                    stamped = [
-                        "DTSTAMP:20000101T000000Z\n" if line.startswith("DTSTAMP:") else line
-                        for line in lines
-                    ]
-                    path.write_bytes("".join(stamped).encode("utf-8"))
-                before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in (event_file, feed)}
+                lines = event_file.read_text(encoding="utf-8").splitlines(True)
+                stamped = [
+                    "DTSTAMP:20000101T000000Z\n" if line.startswith("DTSTAMP:") else line
+                    for line in lines
+                ]
+                event_file.write_bytes("".join(stamped).encode("utf-8"))
+                content = event_file.read_bytes()
+                mtime_ns = event_file.stat().st_mtime_ns
                 exporter.export_radicale_calendar(
                     sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
                 )
-                exporter.export_feed_ics(
-                    sample_data(), date(2026, 12, 14), days=14, out_dir=feed_dir
-                )
-            for path, (content, mtime_ns) in before.items():
-                self.assertEqual(path.read_bytes(), content)
-                self.assertEqual(path.stat().st_mtime_ns, mtime_ns)
-
-    def test_export_feed_ics_fixed_name(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
-                path = exporter.export_feed_ics(
-                    sample_data(), date(2026, 12, 14), days=14, out_dir=tmp
-                )
-            self.assertEqual(path.name, "feed.ics")
-            text = path.read_text(encoding="utf-8")
-            self.assertIn("BEGIN:VCALENDAR", text)
-            self.assertIn("软件过程与项目管理", text)
-            self.assertIn("数据结构综合设计 答辩", text)
+            self.assertEqual(event_file.read_bytes(), content)
+            self.assertEqual(event_file.stat().st_mtime_ns, mtime_ns)
 
 
 if __name__ == "__main__":

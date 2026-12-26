@@ -24,7 +24,7 @@ uv run camp --help
 | 停一次课 / 整门暂停 | `uv run camp cal skip <id> --week 16` / `--pause` / `--resume` / `--undo` |
 | 导出日程 (任意天数) | `uv run camp cal export --date YYYY-MM-DD --days N` |
 | 导出日程 .ics (手机日历) | `uv run camp cal export --date YYYY-MM-DD --days N --ics` |
-| 同步手机日程 | `uv run camp cal sync --days 14` (写 Radicale 并生成 `data/publish/feed.ics`) |
+| 同步手机日程 | `uv run camp cal sync --days 14` (写本机 Radicale) |
 | 热点实时日程 | `uv run camp hotspot` (手机浏览器打开 `http://camp.local:8766/`, SSE 自动刷新) |
 | 生成课表 | `uv run camp kb --week 16` 或 `uv run camp kb` (整学期) |
 | 作业清单 | `uv run camp hw list` |
@@ -54,9 +54,9 @@ uv run camp --help
 - `$CAMP_HOME/.auth/<平台>/`: 登录态
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
 - 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
-- `camp cal sync` 把日程写入本机 Radicale 并生成 `data/publish/feed.ics`; `paths.sync_hook` 目前留空
-- 手机端只走热点/局域网: `camp hotspot` 提供实时网页 `http://camp.local:8766/` (mDNS 广播, SSE 监听 `data/calendar.json` 变更自动推送, 电脑更新后手机无需刷新), 同时保留 Radicale CalDAV `http://<电脑热点 IP>:5232/camp/camp-calendar/`; GitHub Pages, Syncthing, 看板卡片和 ADB 推送已全部移除
-- 热点服务由启动项 `camp-hotspot.vbs` 拉起 `data/deploy/hotspot.ps1`, 日志在 `data/deploy/hotspot.log`
+- `camp cal sync` 只把日程写入本机 Radicale; 热点网页通过 SSE 直接读 `data/calendar.json`, 不再生成 feed.ics 文件, 也没有 sync_hook / GitHub Pages 发布逻辑
+- 手机端只走热点/局域网: `camp hotspot` 提供实时网页 `http://camp.local:8766/` (mDNS 广播, SSE 监听 `data/calendar.json` 变更自动推送, 电脑更新后手机无需刷新), 提供实时生成的 `/feed.ics` (热点 ICS 订阅) 和 `/api/state`, 同时保留 Radicale CalDAV `http://<电脑热点 IP>:5232/camp/camp-calendar/`; GitHub Pages, Syncthing, 看板卡片和 ADB 推送已全部移除
+- 热点服务由启动项 `camp-hotspot.vbs` 拉起 `data/deploy/hotspot.ps1`, 日志在 `data/deploy/hotspot.log` (含每次 HTTP 访问记录, 可确认手机是否连上)
 
 配置模板在 `examples/`, 不放进代码: `examples/app.json`, `examples/semester.json`, `examples/credentials.json`.
 `camp init` 会把模板复制到本机配置目录, 已存在的文件不覆盖.

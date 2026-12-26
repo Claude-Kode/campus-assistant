@@ -119,22 +119,6 @@ def radicale_calendar_dir() -> Path:
     )
 
 
-def publish_dir() -> Path:
-    """托管用静态 feed 输出目录; 默认 data/publish."""
-    return _configured_path("publish_dir", DATA_DIR / "publish")
-
-
-def sync_hook() -> Path | None:
-    """可选: camp cal sync 写完本地文件后执行的后置同步脚本."""
-    raw = str((load().get("paths") or {}).get("sync_hook") or "").strip()
-    if not raw:
-        return None
-    path = Path(raw).expanduser()
-    if not path.is_absolute():
-        path = HOME / path
-    return path
-
-
 def excluded_courses() -> list[str]:
     raw = load().get("exclude_courses") or []
     return [str(x) for x in raw if str(x).strip()]
