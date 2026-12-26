@@ -143,7 +143,7 @@ def export_feed_ics(
     days: int = 14,
     out_dir: str | Path | None = None,
 ) -> Path:
-    """写固定文件名 feed.ics, 用于 GitHub Pages/网盘等静态托管订阅."""
+    """写固定文件名 feed.ics, 用于本地归档或后续自建订阅服务."""
     from camp import settings
     from camp.output import ical
 

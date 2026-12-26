@@ -620,7 +620,7 @@ def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
             }
             if os.name == "nt":
                 kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            # 后台发布, 不让 git push 和 Pages 轮询阻塞当前命令.
+            # 后台执行可选的同步后置脚本, 不阻塞当前命令.
             subprocess.Popen(
                 ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(hook)],
                 **kwargs,
@@ -631,7 +631,7 @@ def _sync_calendar(start=None, days: int = 14) -> tuple[dict, object]:
 
 
 def _auto_sync_calendar(target_day: str | None = None) -> None:
-    """手动改动日程后立即同步到手机订阅源 (GitHub Pages 发布在后台进行)."""
+    """手动改动日程后立即同步到 Radicale 和本地 feed.ics."""
     from datetime import date
 
     days = 60
