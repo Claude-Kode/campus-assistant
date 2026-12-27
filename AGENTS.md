@@ -55,7 +55,7 @@ uv run camp --help
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
 - 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
 - 日程唯一数据源是 `data/calendar.json`, 所有增删改直接写它, 热点服务 SSE 监听文件变更自动推送手机; 没有 Radicale / CalDAV / ICS feed / GitHub Pages / Syncthing / PWA 等旧链路
-- 手机端只有一个轻量原生 App `Camp Calendar` (`android/`, 界面全英文, 默认深色可切浅色): 小组件按日期分组显示 (日期标题行 + 事件行, 无行内删除按钮), 标题栏有 `Light`/`Dark` 主题按钮 + `Voice` + `Sync`, 节日在日期标题行以异色小字显示且无日程节日也占一行, 点标题/空白进 App 主页; 主页为月历 `CalendarView` + 当日日程卡片 (节日名内置于 `res/raw/holidays.json`, 由 `Holidays.java` 读取), 单击条目/卡片弹编辑面板 (含删除), 本地缓存+outbox 离线编辑, 点 Sync/恢复连接双向同步, 前台 SSE 服务 `SyncService` 自动刷新, 橙色 `Voice` 按钮录音上传电脑; App 拉取 `/api/state?days=60`
+- 手机端只有一个轻量原生 App `Camp Calendar` (`android/`, 界面全英文, 默认深色可切浅色): 小组件按日期分组显示 (日期标题行 + 事件行, 无行内删除按钮), 标题栏有 `Light`/`Dark` 主题按钮 + `Voice` + `Sync`, 小组件始终只显示今天起 7 天内的内容, 节日在日期标题行以异色小字显示且窗口内无日程节日也占一行, 7 天外不显示, 点标题/空白进 App 主页; 主页为月历 `CalendarView` + 当日日程卡片 (节日名内置于 `res/raw/holidays.json`, 由 `Holidays.java` 读取), 单击条目/卡片弹编辑面板 (含删除), 本地缓存+outbox 离线编辑, 点 Sync/恢复连接双向同步, 前台 SSE 服务 `SyncService` 自动刷新, 橙色 `Voice` 按钮录音上传电脑; App 拉取 `/api/state?days=60`
 - `camp hotspot` 提供 `/api/state`, `/api/stream`, `/health`, `POST/PATCH/DELETE /api/events/{id}`, `/api/agent/voice`, `/api/agent/chat`; UDP 8767 响应手机 App 的 `CAMP_DISCOVER` 广播 (`camp/hotspot/server.py` + `agent.py`)
 - 热点服务由启动项 `camp-hotspot.vbs` 拉起 `data/deploy/hotspot.ps1`, 日志在 `data/deploy/hotspot.log` (含每次 HTTP 访问记录, 可确认手机是否连上)
 

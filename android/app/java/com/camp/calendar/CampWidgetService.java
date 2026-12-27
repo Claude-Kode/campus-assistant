@@ -14,6 +14,9 @@ import java.util.List;
 
 /** 小组件按日期分组的可滚动列表: 日期标题行 + 事件行 (无行内删除按钮). */
 public class CampWidgetService extends RemoteViewsService {
+    /** 小组件只展示今天起 7 天内的内容, 不显示更远的日程和节日. */
+    private static final int MAX_DAYS = 7;
+
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
         return new CampViewsFactory(getApplicationContext());
@@ -65,7 +68,7 @@ public class CampWidgetService extends RemoteViewsService {
                 if (days == null) {
                     return;
                 }
-                for (int i = 0; i < days.length(); i++) {
+                for (int i = 0; i < days.length() && i < MAX_DAYS; i++) {
                     JSONObject day = days.getJSONObject(i);
                     JSONArray events = day.optJSONArray("events");
                     int eventCount = events == null ? 0 : events.length();
