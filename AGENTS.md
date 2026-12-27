@@ -24,8 +24,7 @@ uv run camp --help
 | 停一次课 / 整门暂停 | `uv run camp cal skip <id> --week 16` / `--pause` / `--resume` / `--undo` |
 | 导出日程 (任意天数) | `uv run camp cal export --date YYYY-MM-DD --days N` |
 | 导出日程 .ics (手机日历) | `uv run camp cal export --date YYYY-MM-DD --days N --ics` |
-| 同步手机日程 | `uv run camp cal sync --days 14` (写本机 Radicale) |
-| 热点实时日程 | `uv run camp hotspot` (手机浏览器打开 `http://camp.local:8766/`, SSE 自动刷新) |
+| 热点实时日程 | `uv run camp hotspot` (HTTP/SSE API + UDP 8767 发现, 供 Android 小组件直连) |
 | 安卓桌面小组件 | `android/README.md` (构建 `pwsh -File android\build.ps1 -SdkRoot <sdk>`, 安装 `adb install -r android\build\camp-calendar-debug.apk`) |
 | 生成课表 | `uv run camp kb --week 16` 或 `uv run camp kb` (整学期) |
 | 作业清单 | `uv run camp hw list` |
@@ -55,8 +54,9 @@ uv run camp --help
 - `$CAMP_HOME/.auth/<平台>/`: 登录态
 - 导出图默认到桌面, 可在 `config/app.json` 的 `exports.dir` 改成相对 `$CAMP_HOME` 的路径
 - 实验类任务过程产物默认在 `CAMP_HOME` 同级 `Homeworks/<科目>/<作业名>/`, 可用 `config/app.json` 的 `paths.homework_dir` 修改; 任务要求提交代码或项目工程时自动保留, 不明确时询问用户; 作业文件夹内直接放项目本体, `artifacts/` 放最终提交物, `.camp-task.json` 记录来源任务
-- `camp cal sync` 只把日程写入本机 Radicale; 热点网页通过 SSE 直接读 `data/calendar.json`, 不再生成 feed.ics 文件, 也没有 sync_hook / GitHub Pages 发布逻辑
-- 手机端只走热点/局域网: `camp hotspot` 提供实时网页 `http://camp.local:8766/` (mDNS 广播, SSE 监听 `data/calendar.json` 变更自动推送, 电脑更新后手机无需刷新), 提供实时生成的 `/feed.ics` (热点 ICS 订阅) 和 `/api/state`, 同时保留 Radicale CalDAV `http://<电脑热点 IP>:5232/camp/camp-calendar/`; GitHub Pages, Syncthing, 看板卡片和 ADB 推送已全部移除
+- 日程唯一数据源是 `data/calendar.json`, 所有增删改直接写它, 热点服务 SSE 监听文件变更自动推送手机; 没有 Radicale / CalDAV / ICS feed / GitHub Pages / Syncthing / PWA 等旧链路
+- 手机端只有一个轻量原生 App `沟通日程` (`android/`): 小组件按日期分组显示 (日期标题行 + 事件行, 无行内删除按钮), 单击条目弹编辑面板 (含删除), 本地缓存+outbox 离线编辑, 点刷新/恢复连接双向同步, 前台 SSE 服务 `SyncService` 自动刷新, 橙色 `语音` 按钮录音上传电脑
+- `camp hotspot` 提供 `/api/state`, `/api/stream`, `/health`, `POST/PATCH/DELETE /api/events/{id}`, `/api/agent/voice`, `/api/agent/chat`; UDP 8767 响应手机 App 的 `CAMP_DISCOVER` 广播 (`camp/hotspot/server.py` + `agent.py`)
 - 热点服务由启动项 `camp-hotspot.vbs` 拉起 `data/deploy/hotspot.ps1`, 日志在 `data/deploy/hotspot.log` (含每次 HTTP 访问记录, 可确认手机是否连上)
 
 配置模板在 `examples/`, 不放进代码: `examples/app.json`, `examples/semester.json`, `examples/credentials.json`.
@@ -76,8 +76,8 @@ camp/
   data/            本地数据层: agenda.py 日程事实, semester.py 校历
   processing/      业务编排: sync.py 全平台同步, homework.py 跨平台作业汇总
   output/          产出层: grid.py 课表渲染, exporter.py 导出, ical.py .ics 生成, mail.py 邮件
-  hotspot/         热点日程服务: stdlib HTTP + SSE + mDNS (camp.local) + UDP 发现 (:8767) + 写接口 (POST/DELETE /api/events/{id}) + agent.py (DeepSeek ASR /v1/tools/asr + deepseek-flash 工具调用, /api/agent/voice|chat) + 手机端 PWA (static/index.html)
-android/           轻量原生 Android 小组件 App (纯 Java, 无 Gradle, aapt2/javac/d8/apksigner 手动构建, 见 android/README.md); 含本地缓存+outbox 离线编辑、UDP 发现、SSE 前台服务自动刷新
+  hotspot/         热点日程服务: stdlib HTTP + SSE + UDP 发现 (:8767) + 日程 CRUD + agent.py (DeepSeek ASR /v1/tools/asr + deepseek-flash 工具调用, /api/agent/voice|chat)
+android/           轻量原生 Android 小组件 App (纯 Java, 无 Gradle, aapt2/javac/d8/apksigner 手动构建, 见 android/README.md); 按日期分组可滚动列表小组件、本地缓存+outbox 离线编辑、UDP 发现、SSE 前台服务自动刷新、语音按钮
   solve/           AI 解题子系统: cache/validator/normalizer/bridge/usage/ocr
   task/            平台无关任务层: contracts/registry/store/selection/scheduler/artifacts/runner/verify
   adapters/<platform>/task_adapter.py 各平台深层任务适配器 (zhihuishu/uplus/chaoxing/duifene/xuetangx)

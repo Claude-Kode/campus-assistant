@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import socket
-import struct
 import threading
 import unittest
 import urllib.error
@@ -78,24 +76,14 @@ class HotspotTests(unittest.TestCase):
             state = server.build_state(days=999, today=date(2026, 12, 26), data=data)
         self.assertEqual(len(state["days"]), 60)
 
-    def test_build_mdns_response_only_for_a_query(self) -> None:
-        def query(name: str, qtype: int) -> bytes:
-            return (
-                struct.pack("!HHHHHH", 0x1234, 0, 1, 0, 0, 0)
-                + server._encode_name(name)
-                + struct.pack("!HH", qtype, 1)
-            )
-
-        response = server.build_mdns_response(query("camp.local", 1), "camp.local", "192.168.1.2")
-        self.assertIsNotNone(response)
-        self.assertIn(socket.inet_aton("192.168.1.2"), response)
-        self.assertEqual(struct.unpack("!H", response[2:4])[0], 0x8400)
-        self.assertEqual(struct.unpack("!H", response[6:8])[0], 1)
-
-        any_response = server.build_mdns_response(query("CAMP.LOCAL", 255), "camp.local", "192.168.1.2")
-        self.assertIsNotNone(any_response)
-        self.assertIsNone(server.build_mdns_response(query("camp.local", 28), "camp.local", "192.168.1.2"))
-        self.assertIsNone(server.build_mdns_response(query("other.local", 1), "camp.local", "192.168.1.2"))
+    def test_discovery_reply(self) -> None:
+        reply = server.discovery_reply(b"CAMP_DISCOVER", "192.168.1.5", 8766)
+        self.assertIsNotNone(reply)
+        payload = json.loads(reply.decode("utf-8"))
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["ip"], "192.168.1.5")
+        self.assertEqual(payload["port"], 8766)
+        self.assertIsNone(server.discovery_reply(b"OTHER", "192.168.1.5", 8766))
 
     def test_http_endpoints(self) -> None:
         stop_event = threading.Event()
@@ -112,38 +100,18 @@ class HotspotTests(unittest.TestCase):
                 payload = json.loads(resp.read().decode("utf-8"))
             self.assertTrue(payload["ok"])
             self.assertEqual(len(payload["days"]), 1)
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
-                html = resp.read().decode("utf-8")
-            self.assertIn("校园日程", html)
-            self.assertIn("/api/stream", html)
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/manifest.webmanifest", timeout=5) as resp:
-                manifest = json.loads(resp.read().decode("utf-8"))
-            self.assertEqual(manifest["short_name"], "日程")
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/feed.ics", timeout=5) as resp:
-                self.assertTrue(resp.headers["Content-Type"].startswith("text/calendar"))
-                self.assertIn("no-store", resp.headers["Cache-Control"])
-                feed = resp.read().decode("utf-8")
-            self.assertIn("BEGIN:VCALENDAR", feed)
-            self.assertIn("END:VCALENDAR", feed)
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5)
+            self.assertEqual(ctx.exception.code, 404)
         finally:
             stop_event.set()
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=3)
 
-    def test_discovery_reply(self) -> None:
-        reply = server.discovery_reply(b"CAMP_DISCOVER", "192.168.1.5", 8766)
-        self.assertIsNotNone(reply)
-        payload = json.loads(reply.decode("utf-8"))
-        self.assertTrue(payload["ok"])
-        self.assertEqual(payload["ip"], "192.168.1.5")
-        self.assertEqual(payload["port"], 8766)
-        self.assertIsNone(server.discovery_reply(b"OTHER", "192.168.1.5", 8766))
-
     def test_update_and_delete_event_api(self) -> None:
         import tempfile
         from pathlib import Path
-        from unittest.mock import patch
 
         with tempfile.TemporaryDirectory() as tmp:
             cal_path = Path(tmp) / "calendar.json"
@@ -168,11 +136,7 @@ class HotspotTests(unittest.TestCase):
                 encoding="utf-8",
             )
             stop_event = threading.Event()
-            with patch.object(server.agenda, "PATH", cal_path), patch.object(
-                server.exporter,
-                "export_radicale_calendar",
-                return_value={"events": 1, "removed": 0, "files": []},
-            ):
+            with patch.object(server.agenda, "PATH", cal_path):
                 httpd = server.HotspotServer(("127.0.0.1", 0), server.HotspotHandler, stop_event)
                 thread = threading.Thread(
                     target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
@@ -205,9 +169,9 @@ class HotspotTests(unittest.TestCase):
                         method="POST",
                         headers={"Content-Type": "application/json"},
                     )
-                    with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    with self.assertRaises(urllib.error.HTTPError) as err:
                         urllib.request.urlopen(bad, timeout=5)
-                    self.assertEqual(ctx.exception.code, 400)
+                    self.assertEqual(err.exception.code, 400)
 
                     delete_req = urllib.request.Request(
                         f"http://127.0.0.1:{port}/api/events/1", method="DELETE"

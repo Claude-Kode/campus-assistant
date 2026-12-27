@@ -1,0 +1,182 @@
+package com.camp.calendar;
+
+import android.content.Context;
+import android.content.Intent;
+import android.view.View;
+import android.widget.RemoteViews;
+import android.widget.RemoteViewsService;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 小组件按日期分组的可滚动列表: 日期标题行 + 事件行 (无行内删除按钮). */
+public class CampWidgetService extends RemoteViewsService {
+    @Override
+    public RemoteViewsFactory onGetViewFactory(Intent intent) {
+        return new CampViewsFactory(getApplicationContext());
+    }
+
+    static class Item {
+        static final int TYPE_DAY = 0;
+        static final int TYPE_EVENT = 1;
+        int type;
+        String dayLabel = "";
+        int count = 0;
+        int eventId = -1;
+        String time = "";
+        String title = "";
+        String meta = "";
+    }
+
+    static class CampViewsFactory implements RemoteViewsService.RemoteViewsFactory {
+        private final Context context;
+        private final List<Item> items = new ArrayList<>();
+
+        CampViewsFactory(Context context) {
+            this.context = context;
+            load();
+        }
+
+        @Override
+        public void onCreate() {
+            load();
+        }
+
+        @Override
+        public void onDataSetChanged() {
+            load();
+        }
+
+        private void load() {
+            items.clear();
+            String raw = Api.prefs(context).getString(Api.KEY_CACHE, "");
+            if (raw == null || raw.isEmpty()) {
+                return;
+            }
+            try {
+                JSONObject state = new JSONObject(raw);
+                JSONArray days = state.optJSONArray("days");
+                if (days == null) {
+                    return;
+                }
+                for (int i = 0; i < days.length(); i++) {
+                    JSONObject day = days.getJSONObject(i);
+                    JSONArray events = day.optJSONArray("events");
+                    int eventCount = events == null ? 0 : events.length();
+                    boolean isToday = day.optBoolean("is_today", false);
+                    if (eventCount == 0 && !isToday) {
+                        continue;
+                    }
+                    Item header = new Item();
+                    header.type = Item.TYPE_DAY;
+                    String dateLabel = day.optInt("month") + "/" + day.optInt("day")
+                            + " " + day.optString("weekday");
+                    header.dayLabel = isToday ? "今天 · " + dateLabel : dateLabel;
+                    header.count = eventCount;
+                    if (eventCount == 0) {
+                        header.dayLabel += " · 无日程";
+                    }
+                    items.add(header);
+                    if (events == null) {
+                        continue;
+                    }
+                    for (int j = 0; j < eventCount; j++) {
+                        JSONObject ev = events.getJSONObject(j);
+                        Item row = new Item();
+                        row.type = Item.TYPE_EVENT;
+                        row.eventId = ev.optInt("id", -1);
+                        String start = ev.optString("start", "");
+                        String end = ev.optString("end", "");
+                        row.time = (!start.isEmpty() && !end.isEmpty())
+                                ? start + "-" + end : start;
+                        row.title = ev.optString("title", "(无标题)");
+                        StringBuilder meta = new StringBuilder();
+                        String place = ev.optString("place", "");
+                        String teacher = ev.optString("teacher", "");
+                        String extra = ev.optString("extra", "");
+                        String note = ev.optString("note", "");
+                        if (!place.isEmpty()) {
+                            meta.append(place);
+                        }
+                        String who = !teacher.isEmpty() ? teacher : extra;
+                        if (!who.isEmpty()) {
+                            if (meta.length() > 0) {
+                                meta.append(" · ");
+                            }
+                            meta.append(who);
+                        }
+                        if (!note.isEmpty()) {
+                            if (meta.length() > 0) {
+                                meta.append(" · ");
+                            }
+                            meta.append(note);
+                        }
+                        row.meta = meta.toString();
+                        items.add(row);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        @Override
+        public int getCount() {
+            return items.size();
+        }
+
+        @Override
+        public RemoteViews getViewAt(int position) {
+            if (position < 0 || position >= items.size()) {
+                return null;
+            }
+            Item item = items.get(position);
+            if (item.type == Item.TYPE_DAY) {
+                RemoteViews header = new RemoteViews(context.getPackageName(), R.layout.widget_day);
+                header.setTextViewText(R.id.day_label, item.dayLabel);
+                header.setTextViewText(R.id.day_count, item.count > 0 ? item.count + " 条" : "");
+                return header;
+            }
+            RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_event);
+            row.setTextViewText(R.id.row_time, item.time);
+            row.setTextViewText(R.id.row_title, item.title);
+            if (item.meta.isEmpty()) {
+                row.setViewVisibility(R.id.row_meta, View.GONE);
+            } else {
+                row.setViewVisibility(R.id.row_meta, View.VISIBLE);
+                row.setTextViewText(R.id.row_meta, item.meta);
+            }
+            Intent fillIn = new Intent();
+            fillIn.putExtra(CampWidgetProvider.EXTRA_EVENT_ID, item.eventId);
+            row.setOnClickFillInIntent(R.id.event_body, fillIn);
+            return row;
+        }
+
+        @Override
+        public RemoteViews getLoadingView() {
+            return null;
+        }
+
+        @Override
+        public int getViewTypeCount() {
+            return 2;
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public boolean hasStableIds() {
+            return false;
+        }
+
+        @Override
+        public void onDestroy() {
+            items.clear();
+        }
+    }
+}

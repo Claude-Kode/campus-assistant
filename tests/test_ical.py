@@ -5,7 +5,6 @@ from __future__ import annotations
 import tempfile
 import unittest
 from datetime import date
-from pathlib import Path
 from unittest.mock import patch
 
 from camp.output import exporter, ical
@@ -83,46 +82,6 @@ class IcalTests(unittest.TestCase):
             self.assertEqual(path.name, "日程_2026-12-14_2026-12-20.ics")
             self.assertTrue(path.exists())
             self.assertIn(b"BEGIN:VCALENDAR", path.read_bytes())
-
-    def test_export_radicale_calendar_replaces_rolling_window(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            collection = Path(tmp) / "camp-calendar"
-            with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
-                result = exporter.export_radicale_calendar(
-                    sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
-                )
-                self.assertEqual(result["events"], 2)
-                names = sorted(p.name for p in collection.glob("camp-*.ics"))
-                self.assertEqual(names, result["files"])
-                self.assertTrue((collection / ".Radicale.props").exists())
-                stale = collection / "camp-999-20260101-0900.ics"
-                stale.write_text("x", encoding="utf-8")
-                exporter.export_radicale_calendar(
-                    sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
-                )
-                self.assertFalse(stale.exists())
-
-    def test_export_skips_unchanged_files(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            collection = Path(tmp) / "camp-calendar"
-            with patch("camp.data.agenda.semester.start", return_value=date(2026, 8, 31)):
-                exporter.export_radicale_calendar(
-                    sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
-                )
-                event_file = collection / "camp-7-20261216-0800.ics"
-                lines = event_file.read_text(encoding="utf-8").splitlines(True)
-                stamped = [
-                    "DTSTAMP:20000101T000000Z\n" if line.startswith("DTSTAMP:") else line
-                    for line in lines
-                ]
-                event_file.write_bytes("".join(stamped).encode("utf-8"))
-                content = event_file.read_bytes()
-                mtime_ns = event_file.stat().st_mtime_ns
-                exporter.export_radicale_calendar(
-                    sample_data(), date(2026, 12, 14), days=7, collection_dir=collection
-                )
-            self.assertEqual(event_file.read_bytes(), content)
-            self.assertEqual(event_file.stat().st_mtime_ns, mtime_ns)
 
 
 if __name__ == "__main__":

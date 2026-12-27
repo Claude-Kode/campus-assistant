@@ -39,9 +39,8 @@ uv run camp --help
 | 教务 | `camp refresh` | 检查并拉起 aTrust -> 续期 TGC -> 查考试 |
 | 课表 | `camp kb [--week N] [--layout v\|h]` | 理论课 + 实验课合并课表, 导出 Markdown |
 | 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
-| 手机日程同步 | `camp cal sync --days 14` | 写入本机 Radicale 日历集合, 手机通过热点 CalDAV 刷新日程 |
-| 热点实时日程 | `camp hotspot` | 局域网 HTTP + SSE 实时推送 + UDP 发现 (:8767), 手机浏览器打开 `http://camp.local:8766/` 即可; 提供 `POST/DELETE /api/events/{id}` 写接口 |
-| 安卓桌面小组件 | `android/` | 轻量原生 App, 小组件点击条目弹编辑面板, 每条可直接点删除, 离线编辑+刷新同步, SSE 自动刷新, 橙色 `语音` 按钮录音上传电脑; 首次使用需用 Android SDK 构建并用 adb 安装, 见 `android/README.md` |
+| 热点实时日程 | `camp hotspot` | 局域网 HTTP + SSE 实时推送 + UDP 发现 (:8767) + 日程 CRUD API |
+| 安卓桌面小组件 | `android/` | 轻量原生 App, 按日期分组的可滚动列表小组件, 单击条目弹编辑面板 (含删除), 离线编辑+刷新同步, SSE 自动刷新, 橙色 `语音` 按钮录音上传电脑; 首次使用需用 Android SDK 构建并用 adb 安装, 见 `android/README.md` |
 | 语音/AI 改日程 | `POST /api/agent/voice` / `POST /api/agent/chat` | 电脑端用 DeepSeek `/v1/tools/asr` + `deepseek-flash` 工具调用直接增删改日程 (删除不二次确认), 需要环境变量 `DEEPSEEK_API_KEY` |
 | 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
 | 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
@@ -150,7 +149,6 @@ $CAMP_HOME (默认项目根目录)
   data/opencode_min/      答题用隔离 opencode 配置
   data/test_run/          实时执行器默认状态目录 (可用 ZHS_RUN_DIR 覆盖)
   data/calendar.json      日程事实库 (唯一的日程数据源)
-  data/radicale/          Radicale 本地 CalDAV 服务与日历集合
   桌面/                   最终产物: 本周日程, 课表, 作业清单, 考试安排 ...
 ```
 
@@ -175,8 +173,7 @@ URL, 教务查询参数, 导出目录, 实验产物目录, 排除课程, 智慧�
 缺省项从 `examples/app.json` 兜底 (`camp/settings.py`).
 `exports.dir` 可以写空 (用系统桌面), 相对路径 (相对 `CAMP_HOME`), 或绝对路径.
 `paths.homework_dir` 留空时使用 `CAMP_HOME.parent / "Homeworks"`, 也可写相对 `CAMP_HOME` 或绝对路径.
-`camp cal sync` 会把未来日程写入本机 Radicale 日历集合.
-手机端在同一热点/局域网下有两种方式: 浏览器打开 `camp hotspot` 提供的 `http://camp.local:8766/` (SSE 自动更新, 无需刷新, 可添加到主屏幕; `/feed.ics` 实时生成可按需订阅), 或用 CalDAV 连接本机 Radicale (`http://<电脑热点 IP>:5232/camp/camp-calendar/`). 不再使用 GitHub Pages 或其他外部托管.
+手机端只通过 `camp hotspot` 与 Android 小组件 App 直连: App 用 UDP 8767 自动发现电脑 IP, HTTP/SSE 同步 `data/calendar.json`, 支持离线 outbox 和语音上传电脑. 旧的 GitHub Pages, Radicale/CalDAV, ICS feed, Syncthing, 看板和 PWA 已全部删除.
 
 `config/semester.json` 是学期信息的唯一来源, 代码不再硬编码开学日或节次时间.
 换学期只改这个文件:

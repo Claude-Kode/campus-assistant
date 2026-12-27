@@ -1,17 +1,14 @@
-"""热点日程服务.
+"""热点日程服务 (手机 App 通过热点直连电脑).
 
-电脑加入手机热点后, 在局域网里提供:
-  GET /              手机端实时日程页 (PWA)
-  GET /api/state     未来 N 天日程 JSON
-  GET /api/stream    SSE 推送, calendar.json 一变就通知手机
-  GET /feed.ics      实时生成的 iCalendar (热点 ICS 订阅)
-  GET /health        健康检查
-  POST /api/events/{id} 更新日程; DELETE /api/events/{id} 删除日程 (同时同步 Radicale)
-  POST /api/agent/chat   JSON {"text": ...} 交电脑端 DeepSeek Agent 直接增删改日程
-  POST /api/agent/voice  raw WAV -> 电脑端语音识别 (DeepSeek /v1/tools/asr) -> DeepSeek Agent
+  GET  /api/state?days=30     日程快照
+  GET  /api/stream            SSE 推送, calendar.json 一变就通知手机
+  GET  /health                健康检查
+  POST / PATCH /api/events/{id}  更新日程
+  DELETE /api/events/{id}     删除日程
+  POST /api/agent/chat        JSON {"text": ...} -> DeepSeek Agent 直接增删改日程
+  POST /api/agent/voice       raw WAV -> DeepSeek 语音识别 -> DeepSeek Agent
 
-同时通过 mDNS 广播 camp.local, 热点 IP 变化时手机仍可用
-http://camp.local:8766/ 访问 (需浏览器支持 .local 解析).
+UDP 8767 回答手机 App 的 CAMP_DISCOVER 广播, 自动告知当前热点 IP 和端口.
 """
 
 from __future__ import annotations
@@ -19,24 +16,17 @@ from __future__ import annotations
 import json
 import re
 import socket
-import struct
 import threading
 import time
 from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from camp.data import agenda, semester
-from camp.output import exporter, ical
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
-DEFAULT_HOSTNAME = "camp.local"
 DEFAULT_PORT = 8766
 DISCOVERY_PORT = 8767
 DISCOVERY_MESSAGE = b"CAMP_DISCOVER"
-MDNS_ADDRESS = "224.0.0.251"
-MDNS_PORT = 5353
 WEEKDAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 _DATA_LOCK = threading.RLock()
 
@@ -58,13 +48,12 @@ def _parse_event_path(path: str) -> int | None:
         return None
 
 
-def _save_and_sync(data: dict) -> None:
+def _save_data(data: dict) -> None:
     agenda.save(data)
-    exporter.export_radicale_calendar(data, date.today(), 60)
 
 
 def update_event(event_id: int, payload: dict) -> tuple[dict, list[str]]:
-    """按字段更新一条日程, 并同步到 Radicale."""
+    """按字段更新一条日程."""
     if not isinstance(payload, dict):
         raise EventOpError(400, "body must be a JSON object")
     with _DATA_LOCK:
@@ -111,19 +100,19 @@ def update_event(event_id: int, payload: dict) -> tuple[dict, list[str]]:
             changed.append("date")
         if not changed:
             return event, []
-        _save_and_sync(data)
+        _save_data(data)
         return event, changed
 
 
 def delete_event(event_id: int) -> dict:
-    """删除一条日程, 并同步到 Radicale."""
+    """删除一条日程."""
     with _DATA_LOCK:
         data = agenda.load()
         event = agenda.find_event(data, event_id)
         if not event:
             raise EventOpError(404, f"event {event_id} not found")
         agenda.remove_event(data, event_id)
-        _save_and_sync(data)
+        _save_data(data)
         return event
 
 
@@ -207,167 +196,6 @@ def build_state(
     }
 
 
-def _encode_name(name: str) -> bytes:
-    out = b""
-    for label in name.strip(".").split("."):
-        raw = label.encode("ascii", "ignore")
-        out += bytes([len(raw)]) + raw
-    return out + b"\x00"
-
-
-def _question_end(data: bytes) -> int | None:
-    """返回第一个 question 结束位置, 解析失败返回 None."""
-    if len(data) < 12:
-        return None
-    idx = 12
-    while idx < len(data):
-        length = data[idx]
-        idx += 1
-        if length == 0:
-            break
-        if length & 0xC0:
-            idx += 1
-            break
-        idx += length
-    else:
-        return None
-    if idx + 4 > len(data):
-        return None
-    return idx + 4
-
-
-def _first_question(data: bytes) -> tuple[str, int] | None:
-    if len(data) < 12:
-        return None
-    qdcount = struct.unpack("!H", data[4:6])[0]
-    if qdcount < 1:
-        return None
-    idx = 12
-    labels: list[str] = []
-    while idx < len(data):
-        length = data[idx]
-        idx += 1
-        if length == 0:
-            break
-        if length & 0xC0:
-            idx += 1
-            break
-        labels.append(data[idx : idx + length].decode("ascii", "ignore"))
-        idx += length
-    else:
-        return None
-    if idx + 4 > len(data):
-        return None
-    qtype = struct.unpack("!H", data[idx : idx + 2])[0]
-    return ".".join(labels).lower(), qtype
-
-
-def build_mdns_response(query: bytes, hostname: str, ip: str) -> bytes | None:
-    """对 camp.local 的 A/ANY 查询返回 mDNS 响应, 其他查询忽略."""
-    first = _first_question(query)
-    if not first:
-        return None
-    qname, qtype = first
-    if qname.rstrip(".") != hostname.lower().rstrip(".") or qtype not in (1, 255):
-        return None
-    qend = _question_end(query)
-    if not qend:
-        return None
-    transaction_id = struct.unpack("!H", query[0:2])[0]
-    header = struct.pack("!HHHHHH", transaction_id, 0x8400, 1, 1, 0, 0)
-    question_bytes = query[12:qend]
-    # 名字用指针指回 question, cache-flush 位打开
-    answer = b"\xc0\x0c" + struct.pack("!HHIH", 1, 0x8001, 120, 4) + socket.inet_aton(ip)
-    return header + question_bytes + answer
-
-
-class MDNSResponder(threading.Thread):
-    """极简 mDNS 响应器: 只回答 camp.local 的 A 记录."""
-
-    def __init__(
-        self,
-        hostname: str = DEFAULT_HOSTNAME,
-        get_ip=primary_ip,
-        stop_event: threading.Event | None = None,
-    ) -> None:
-        super().__init__(daemon=True, name="camp-mdns")
-        self.hostname = hostname
-        self.get_ip = get_ip
-        self.stop_event = stop_event or threading.Event()
-        self.ready = threading.Event()
-        self.error: str | None = None
-
-    def _open_socket(self, ip: str) -> socket.socket:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        sock.bind(("", MDNS_PORT))
-        mreq = socket.inet_aton(MDNS_ADDRESS) + socket.inet_aton(ip)
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
-        sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
-        try:
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
-        except OSError:
-            pass
-        sock.settimeout(1.0)
-        return sock
-
-    def _announce(self, sock: socket.socket, ip: str) -> None:
-        packet = (
-            struct.pack("!HHHHHH", 0, 0x8400, 0, 1, 0, 0)
-            + _encode_name(self.hostname)
-            + struct.pack("!HHIH", 1, 0x8001, 120, 4)
-            + socket.inet_aton(ip)
-        )
-        try:
-            sock.sendto(packet, (MDNS_ADDRESS, MDNS_PORT))
-        except OSError:
-            pass
-
-    def run(self) -> None:
-        ip = ""
-        sock: socket.socket | None = None
-        last_announce = 0.0
-        while not self.stop_event.is_set():
-            current_ip = self.get_ip()
-            if current_ip != ip:
-                if sock is not None:
-                    sock.close()
-                    sock = None
-                try:
-                    sock = self._open_socket(current_ip)
-                    ip = current_ip
-                    self.error = None
-                    self.ready.set()
-                    self._announce(sock, ip)
-                    last_announce = time.monotonic()
-                except OSError as exc:
-                    self.error = str(exc)
-                    ip = ""
-                    self.stop_event.wait(3.0)
-                    continue
-            try:
-                data, addr = sock.recvfrom(2048)
-            except socket.timeout:
-                data = None
-            except OSError:
-                sock = None
-                continue
-            if data is not None:
-                response = build_mdns_response(data, self.hostname, ip)
-                if response:
-                    # 同时单播回查询方和多播广播, 兼容 Windows 与 Android 的不同解析器.
-                    for target in (addr, (MDNS_ADDRESS, MDNS_PORT)):
-                        try:
-                            sock.sendto(response, target)
-                        except OSError:
-                            pass
-            if time.monotonic() - last_announce >= 20:
-                self._announce(sock, ip)
-                last_announce = time.monotonic()
-        if sock is not None:
-            sock.close()
-
-
 def discovery_reply(data: bytes, ip: str, port: int) -> bytes | None:
     """UDP 发现请求的应答报文."""
     if data.strip() != DISCOVERY_MESSAGE:
@@ -377,7 +205,7 @@ def discovery_reply(data: bytes, ip: str, port: int) -> bytes | None:
 
 
 class UDPDiscoveryResponder(threading.Thread):
-    """回答手机 App 的 UDP 广播发现请求, 解决热点 IP 变化和 .local 不可解析问题."""
+    """回答手机 App 的 UDP 广播发现请求, 解决热点 IP 变化问题."""
 
     def __init__(
         self,
@@ -467,19 +295,11 @@ class HotspotHandler(BaseHTTPRequestHandler):
         except Exception:
             raise EventOpError(400, "invalid json")
 
-    def _send_file(self, name: str, content_type: str) -> None:
-        path = STATIC_DIR / name
-        if not path.is_file():
-            self._send_json({"ok": False, "error": "not found"}, 404)
-            return
-        self._send_bytes(200, path.read_bytes(), content_type)
-
     def _stream(self) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache, no-transform")
         self.send_header("Connection", "keep-alive")
-        self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
 
         def write_chunk(text: str) -> None:
@@ -513,15 +333,6 @@ class HotspotHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         path = parsed.path
-        if path in ("/", "/index.html"):
-            self._send_file("index.html", "text/html; charset=utf-8")
-            return
-        if path == "/manifest.webmanifest":
-            self._send_file("manifest.webmanifest", "application/manifest+json; charset=utf-8")
-            return
-        if path in ("/icon-192.png", "/icon-512.png"):
-            self._send_file(path.lstrip("/"), "image/png")
-            return
         if path == "/api/state":
             query = parse_qs(parsed.query)
             try:
@@ -533,16 +344,6 @@ class HotspotHandler(BaseHTTPRequestHandler):
         if path == "/api/stream":
             self._stream()
             return
-        if path == "/feed.ics":
-            query = parse_qs(parsed.query)
-            try:
-                feed_days = int((query.get("days") or ["30"])[0])
-            except ValueError:
-                feed_days = 30
-            feed_days = max(1, min(feed_days, 60))
-            text = ical.render_ics(agenda.load(), date.today(), feed_days, title="校园日程")
-            self._send_bytes(200, text.encode("utf-8"), "text/calendar; charset=utf-8")
-            return
         if path == "/health":
             self._send_json({"ok": True, "ip": primary_ip(), "version": state_version()})
             return
@@ -553,25 +354,12 @@ class HotspotHandler(BaseHTTPRequestHandler):
             payload = self._read_json()
             event, changed = update_event(event_id, payload)
             self._send_json(
-                {
-                    "ok": True,
-                    "event": event,
-                    "changed": changed,
-                    "version": state_version(),
-                }
+                {"ok": True, "event": event, "changed": changed, "version": state_version()}
             )
         except EventOpError as exc:
             self._send_json({"ok": False, "error": exc.message}, exc.status)
         except Exception as exc:
             self._send_json({"ok": False, "error": str(exc)}, 500)
-
-    def do_PATCH(self) -> None:  # noqa: N802
-        parsed = urlparse(self.path)
-        event_id = _parse_event_path(parsed.path)
-        if event_id is None:
-            self._send_json({"ok": False, "error": "not found"}, 404)
-            return
-        self._handle_update(event_id)
 
     def _handle_agent_voice(self) -> None:
         from camp.hotspot import agent
@@ -595,9 +383,15 @@ class HotspotHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._send_json({"ok": False, "error": str(exc)}, 500)
 
+    def do_PATCH(self) -> None:  # noqa: N802
+        event_id = _parse_event_path(urlparse(self.path).path)
+        if event_id is None:
+            self._send_json({"ok": False, "error": "not found"}, 404)
+            return
+        self._handle_update(event_id)
+
     def do_POST(self) -> None:  # noqa: N802
-        parsed = urlparse(self.path)
-        path = parsed.path
+        path = urlparse(self.path).path
         if path == "/api/agent/voice":
             self._handle_agent_voice()
             return
@@ -612,8 +406,7 @@ class HotspotHandler(BaseHTTPRequestHandler):
         self._handle_update(event_id)
 
     def do_DELETE(self) -> None:  # noqa: N802
-        parsed = urlparse(self.path)
-        event_id = _parse_event_path(parsed.path)
+        event_id = _parse_event_path(urlparse(self.path).path)
         if event_id is None:
             self._send_json({"ok": False, "error": "not found"}, 404)
             return
@@ -629,19 +422,10 @@ class HotspotHandler(BaseHTTPRequestHandler):
 def serve(
     host: str = "0.0.0.0",
     port: int = DEFAULT_PORT,
-    enable_mdns: bool = True,
-    hostname: str = DEFAULT_HOSTNAME,
     stop_event: threading.Event | None = None,
 ) -> None:
     stop_event = stop_event or threading.Event()
     httpd = HotspotServer((host, port), HotspotHandler, stop_event)
-    responder = None
-    if enable_mdns:
-        responder = MDNSResponder(hostname=hostname, stop_event=stop_event)
-        responder.start()
-        responder.ready.wait(1.5)
-        if responder.error:
-            print(f"[mdns] unavailable: {responder.error}", flush=True)
     discovery = UDPDiscoveryResponder(http_port=port, stop_event=stop_event)
     discovery.start()
     time.sleep(0.1)

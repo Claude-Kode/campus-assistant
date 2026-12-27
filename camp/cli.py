@@ -141,20 +141,18 @@ def bridge_cmd() -> None:
 def hotspot_cmd(
     port: int = typer.Option(8766, "--port", "-p", help="监听端口"),
     host: str = typer.Option("0.0.0.0", "--host", help="监听地址"),
-    mdns: bool = typer.Option(True, "--mdns/--no-mdns", help="广播 camp.local 方便手机访问"),
 ) -> None:
-    """启动热点日程服务: 手机浏览器打开后日程变更自动实时出现."""
+    """启动热点日程服务: Android 小组件通过 UDP 自动发现并实时同步."""
     from camp.hotspot import server
 
     ip = server.primary_ip()
     console.print("[bold]热点日程服务[/]")
-    if mdns:
-        console.print(f"  手机访问: [cyan]http://{server.DEFAULT_HOSTNAME}:{port}/[/]  (如浏览器不支持 .local 改用直连地址)")
-    console.print(f"  直连地址: [cyan]http://{ip}:{port}/[/]")
-    console.print(f"  CalDAV  : http://{ip}:5232/camp/camp-calendar/")
-    console.print("[dim]电脑更新日程后手机会自动刷新; 按 Ctrl+C 停止[/]")
+    console.print(f"  API 地址: [cyan]http://{ip}:{port}/[/]")
+    console.print(f"  UDP 发现: 端口 {server.DISCOVERY_PORT} (手机 App 自动发现电脑)")
+    console.print(f"  SSE 推送: http://{ip}:{port}/api/stream")
+    console.print("[dim]按 Ctrl+C 停止[/]")
     try:
-        server.serve(host=host, port=port, enable_mdns=mdns)
+        server.serve(host=host, port=port)
     except OSError as exc:
         console.print(f"[red]启动失败: {exc}[/]")
         raise SystemExit(1)
@@ -537,7 +535,6 @@ def sync_cmd(
     needs = [p for p, s in results.items() if isinstance(s, str) and s.startswith("needs_")]
     if needs:
         console.print(f"[yellow]需要人工: {', '.join(needs)}[/]")
-    _auto_sync_calendar()
 
 
 @app.command("sync-status")
@@ -614,37 +611,6 @@ def semester_cmd(
     console.print(semester.summary(data))
 
 
-def _sync_calendar(start=None, days: int = 14) -> dict:
-    """把日程写入本机 Radicale 日历集合 (热点 CalDAV)."""
-    from datetime import date
-
-    from camp.data import agenda
-    from camp.output import exporter
-
-    if start is None:
-        start = date.today()
-    data = agenda.load()
-    return exporter.export_radicale_calendar(data, start, days)
-
-
-def _auto_sync_calendar(target_day: str | None = None) -> None:
-    """手动改动日程后立即写入 Radicale; 热点网页通过 SSE 自动刷新."""
-    from datetime import date
-
-    days = 60
-    if target_day:
-        try:
-            delta = (date.fromisoformat(target_day) - date.today()).days + 1
-            days = max(days, delta)
-        except ValueError:
-            pass
-    try:
-        result = _sync_calendar(days=days)
-        console.print(f"已同步手机日程 ({result['events']} 个事件)")
-    except Exception as exc:
-        console.print(f"[yellow]手机同步失败: {exc}[/]")
-
-
 @cal_app.command("add")
 def cal_add(
     title: str = typer.Argument(..., help="事项名称"),
@@ -691,7 +657,6 @@ def cal_add(
 
     agenda.save(data)
     console.print(f"已添加 #{event['id']}  {title}")
-    _auto_sync_calendar(day or (event.get("date") if not weekday else None))
 
 
 @cal_app.command("week")
@@ -744,7 +709,6 @@ def cal_rm(event_id: int = typer.Argument(..., help="事件 id")) -> None:
         raise SystemExit(f"没有 id={event_id} 的日程")
     agenda.save(data)
     console.print(f"已删除 #{event_id}  {event.get('title')}")
-    _auto_sync_calendar(event.get("date"))
 
 
 @cal_app.command("edit")
@@ -803,7 +767,6 @@ def cal_edit(
         return
     agenda.save(data)
     console.print(f"已修改 #{event_id}: {', '.join(changed)}  ->  {event.get('title')}")
-    _auto_sync_calendar(day or event.get("date"))
 
 
 @cal_app.command("skip")
@@ -856,7 +819,6 @@ def cal_skip(
         console.print(f"  跳过日期: {event['skip_dates']}")
     if event.get("paused"):
         console.print("  状态: 已暂停")
-    _auto_sync_calendar(event.get("date"))
 
 
 @cal_app.command("export")
@@ -899,24 +861,6 @@ def cal_export(
             console.print(f"[red]发送失败: {exc}[/]")
 
 
-@cal_app.command("sync")
-def cal_sync(
-    day: str = typer.Option(None, "--date", "-d", help="起始日期 YYYY-MM-DD, 默认今天"),
-    days: int = typer.Option(14, "--days", "-n", help="同步未来多少天的日程, 默认 14 天"),
-) -> None:
-    """把未来 N 天日程同步到本机 Radicale 日历集合."""
-    from datetime import date, datetime
-
-    try:
-        start = datetime.strptime(day, "%Y-%m-%d").date() if day else date.today()
-    except ValueError:
-        raise SystemExit("日期格式应为 YYYY-MM-DD")
-    if days < 1:
-        raise SystemExit("--days 必须 >= 1")
-    result = _sync_calendar(start, days)
-    console.print(f"radicale: {result['collection']} ({result['events']} 个事件, 清理旧事件 {result['removed']} 个)")
-
-
 @cal_app.command("import")
 def cal_import(
     snapshot: bool = typer.Option(False, "--snapshot", help="只用本地抓包快照, 不走网络"),
@@ -931,7 +875,6 @@ def cal_import(
     ex_label = {"live": "实时", "cache": "考试缓存", "none": "无缓存"}.get(ex_source, ex_source)
     console.print(f"课表({label}): 新增 {added} 条, 覆盖旧课程 {removed} 条")
     console.print(f"考试({ex_label}): 新增 {ex_added} 条, 覆盖旧考试 {ex_removed} 条")
-    _auto_sync_calendar()
 
 
 # ---------------------------------------------------------------- 学习通

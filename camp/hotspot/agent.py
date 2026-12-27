@@ -143,7 +143,7 @@ def _add_event(payload: dict) -> dict:
             note=str(payload.get("note") or "").strip(),
             source="manual",
         )
-        hs._save_and_sync(data)
+        hs._save_data(data)
         return event
 
 
