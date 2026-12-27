@@ -31,17 +31,18 @@ adb install -r android\build\camp-calendar-debug.apk
 - `GET /feed.ics` 动态生成 iCalendar
 - UDP 8767: 收到 `CAMP_DISCOVER` 回复 `{"ok":true,"ip":...,"port":...}`
 
-## 当前进度 (2026-12-26 保存点)
+## 当前进度 (2026-12-27 保存点)
 
 已完成并验证:
-- `POST /api/events/{id}` 已用手机 EditActivity 实测保存标题 (还原子 PC 端), 服务端日志 `[http] 192.168.175.105 "POST /api/events/34 HTTP/1.1" 200`
-- 小组件已通过 vivo 桌面 `More kits -> 沟通日程 -> Add kit` 添加到桌面新页, 显示正常
+- `POST /api/events/{id}` 已用手机 EditActivity 实测保存标题 (还原子 PC 端), 服务端日志 `[http] 192.168.58.55 "POST /api/events/34 HTTP/1.1" 200` (热点换网段后 UDP 发现自动切到新 IP)
+- 小组件已通过 vivo 桌面 `More kits -> 沟通日程 -> Add kit` 添加, 尺寸调整为 5x4 后一次显示 5 条日程
 - 编辑弹窗自动聚焦光标和键盘已截图确认
-- 点击条目编辑/保存流程已跑通; 手机侧点击 `删除` 按钮的完整验证还未完成 (临时测试事件已清理)
+- 小组件 `刷新` 按钮已验证: 手机从新热点 IP 拉取 `/api/state`, 新加的临时事件出现在小组件
+- 小组件 `删除` 按钮已验证: 点按后 `DELETE /api/events/40` 返回 200, 电脑端和小组件同步删除临时事件
+- 临时测试事件已清理; Android debug keystore 固定在 `android/debug.keystore`, 后续升级可直接 `adb install -r`
 
 待做:
-- 小组件高度调大/支持显示更多条日程 (目前只显示 2 条, 可在 build 后调 targetCellHeight/minHeight 或用 ListView 改造)
 - 离线本地缓存 + outbox 队列 + 点刷新/恢复连接双向同步 (UUID, rev, 删除墓碑)
-- SSE 后台自动刷新小组件
-- 语音按钮录音上传 + 电脑端 ASR/DeepSeek Agent
+- SSE 后台自动刷新小组件 (目前靠 30 分钟周期/点刷新/编辑删除后刷新)
+- 语音按钮录音上传 + 电脑端语音识别/DeepSeek Agent (AI 删除不做重复确认)
 - 服务端 token 鉴权和上云部署
