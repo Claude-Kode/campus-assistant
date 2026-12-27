@@ -15,7 +15,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/edit_title"
-            android:textColor="@color/ink"
+            android:textColor="?attr/campTextPrimary"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -23,8 +23,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="标题"
-            android:textColor="@color/text_soft"
+            android:text="@string/edit_label_title"
+            android:textColor="?attr/campTextSecondary"
             android:textSize="12sp" />
 
         <EditText
@@ -33,20 +33,20 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:background="@drawable/input_bg"
-            android:hint="日程标题"
+            android:hint="@string/edit_hint_title"
             android:inputType="text"
             android:padding="12dp"
             android:singleLine="true"
-            android:textColor="@color/ink"
-            android:textColorHint="@color/text_soft"
+            android:textColor="?attr/campTextPrimary"
+            android:textColorHint="?attr/campTextSecondary"
             android:textSize="15sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="时间 (例如 10:00-11:40)"
-            android:textColor="@color/text_soft"
+            android:text="@string/edit_label_time"
+            android:textColor="?attr/campTextSecondary"
             android:textSize="12sp" />
 
         <EditText
@@ -55,20 +55,20 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:background="@drawable/input_bg"
-            android:hint="10:00-11:40"
+            android:hint="@string/edit_hint_time"
             android:inputType="text"
             android:padding="12dp"
             android:singleLine="true"
-            android:textColor="@color/ink"
-            android:textColorHint="@color/text_soft"
+            android:textColor="?attr/campTextPrimary"
+            android:textColorHint="?attr/campTextSecondary"
             android:textSize="15sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="地点"
-            android:textColor="@color/text_soft"
+            android:text="@string/edit_label_place"
+            android:textColor="?attr/campTextSecondary"
             android:textSize="12sp" />
 
         <EditText
@@ -77,20 +77,20 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:background="@drawable/input_bg"
-            android:hint="选填"
+            android:hint="@string/edit_hint_optional"
             android:inputType="text"
             android:padding="12dp"
             android:singleLine="true"
-            android:textColor="@color/ink"
-            android:textColorHint="@color/text_soft"
+            android:textColor="?attr/campTextPrimary"
+            android:textColorHint="?attr/campTextSecondary"
             android:textSize="15sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="备注"
-            android:textColor="@color/text_soft"
+            android:text="@string/edit_label_note"
+            android:textColor="?attr/campTextSecondary"
             android:textSize="12sp" />
 
         <EditText
@@ -99,12 +99,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:background="@drawable/input_bg"
-            android:hint="选填"
+            android:hint="@string/edit_hint_optional"
             android:inputType="text"
             android:padding="12dp"
             android:singleLine="true"
-            android:textColor="@color/ink"
-            android:textColorHint="@color/text_soft"
+            android:textColor="?attr/campTextPrimary"
+            android:textColorHint="?attr/campTextSecondary"
             android:textSize="15sp" />
 
         <LinearLayout
@@ -118,12 +118,12 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/btn_danger_light"
+                android:background="@drawable/btn_danger"
                 android:gravity="center"
                 android:paddingTop="11dp"
                 android:paddingBottom="11dp"
                 android:text="@string/action_delete"
-                android:textColor="@color/danger"
+                android:textColor="?attr/campDangerText"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -138,7 +138,7 @@
                 android:paddingTop="11dp"
                 android:paddingBottom="11dp"
                 android:text="@string/action_cancel"
-                android:textColor="@color/ink"
+                android:textColor="?attr/campTextPrimary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 

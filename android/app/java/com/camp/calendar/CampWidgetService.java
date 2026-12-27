@@ -34,6 +34,7 @@ public class CampWidgetService extends RemoteViewsService {
     static class CampViewsFactory implements RemoteViewsService.RemoteViewsFactory {
         private final Context context;
         private final List<Item> items = new ArrayList<>();
+        private boolean light;
 
         CampViewsFactory(Context context) {
             this.context = context;
@@ -52,6 +53,7 @@ public class CampWidgetService extends RemoteViewsService {
 
         private void load() {
             items.clear();
+            light = Theme.isLight(context);
             String raw = Api.prefs(context).getString(Api.KEY_CACHE, "");
             if (raw == null || raw.isEmpty()) {
                 return;
@@ -72,12 +74,10 @@ public class CampWidgetService extends RemoteViewsService {
                     }
                     Item header = new Item();
                     header.type = Item.TYPE_DAY;
-                    String dateLabel = day.optInt("month") + "/" + day.optInt("day")
-                            + " " + day.optString("weekday");
-                    header.dayLabel = isToday ? "今天 · " + dateLabel : dateLabel;
+                    header.dayLabel = CampWidgetProvider.dayLabel(day);
                     header.count = eventCount;
                     if (eventCount == 0) {
-                        header.dayLabel += " · 无日程";
+                        header.dayLabel += " · " + context.getString(R.string.widget_no_events);
                     }
                     items.add(header);
                     if (events == null) {
@@ -92,7 +92,7 @@ public class CampWidgetService extends RemoteViewsService {
                         String end = ev.optString("end", "");
                         row.time = (!start.isEmpty() && !end.isEmpty())
                                 ? start + "-" + end : start;
-                        row.title = ev.optString("title", "(无标题)");
+                        row.title = ev.optString("title", context.getString(R.string.widget_untitled));
                         StringBuilder meta = new StringBuilder();
                         String place = ev.optString("place", "");
                         String teacher = ev.optString("teacher", "");
@@ -135,13 +135,22 @@ public class CampWidgetService extends RemoteViewsService {
             Item item = items.get(position);
             if (item.type == Item.TYPE_DAY) {
                 RemoteViews header = new RemoteViews(context.getPackageName(), R.layout.widget_day);
+                header.setInt(R.id.day_body, "setBackgroundResource", Theme.dayBg(light));
                 header.setTextViewText(R.id.day_label, item.dayLabel);
-                header.setTextViewText(R.id.day_count, item.count > 0 ? item.count + " 条" : "");
+                header.setTextColor(R.id.day_label, Theme.textPrimary(light));
+                String countText = item.count == 0 ? ""
+                        : (item.count == 1 ? "1 event" : item.count + " events");
+                header.setTextViewText(R.id.day_count, countText);
+                header.setTextColor(R.id.day_count, Theme.textSecondary(light));
                 return header;
             }
             RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_event);
+            row.setInt(R.id.event_body, "setBackgroundResource", Theme.rowBg(light));
             row.setTextViewText(R.id.row_time, item.time);
+            row.setTextColor(R.id.row_time, Theme.accent(light));
             row.setTextViewText(R.id.row_title, item.title);
+            row.setTextColor(R.id.row_title, Theme.textPrimary(light));
+            row.setTextColor(R.id.row_meta, Theme.textSecondary(light));
             if (item.meta.isEmpty()) {
                 row.setViewVisibility(R.id.row_meta, View.GONE);
             } else {

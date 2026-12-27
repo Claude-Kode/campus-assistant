@@ -24,6 +24,7 @@ public class EditActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setTheme(Theme.isLight(this) ? R.style.EditThemeLight : R.style.EditTheme);
         setContentView(R.layout.activity_edit);
 
         if (getWindow() != null) {
@@ -44,7 +45,7 @@ public class EditActivity extends Activity {
 
         JSONObject event = Api.findEvent(this, eventId);
         if (event == null) {
-            Toast.makeText(this, "找不到该日程, 请先刷新小组件", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.edit_event_missing, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -88,11 +89,11 @@ public class EditActivity extends Activity {
         final String place = editPlace.getText().toString().trim();
         final String note = editNote.getText().toString().trim();
         if (title.isEmpty()) {
-            Toast.makeText(this, "标题不能为空", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_title_required, Toast.LENGTH_SHORT).show();
             return;
         }
         if (time.isEmpty()) {
-            Toast.makeText(this, "时间不能为空", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_time_required, Toast.LENGTH_SHORT).show();
             return;
         }
         final JSONObject patch = new JSONObject();
@@ -102,7 +103,7 @@ public class EditActivity extends Activity {
             patch.put("place", place);
             patch.put("note", note);
         } catch (Exception e) {
-            Toast.makeText(this, "参数错误", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.toast_bad_params, Toast.LENGTH_SHORT).show();
             return;
         }
         setBusy(true);
@@ -120,10 +121,12 @@ public class EditActivity extends Activity {
             runOnUiThread(() -> {
                 if (errorText != null) {
                     setBusy(false);
-                    Toast.makeText(this, "保存失败: " + errorText, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_save_failed, errorText),
+                            Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(this,
-                            Boolean.TRUE.equals(onlineFlag) ? "已保存" : "已离线保存, 点刷新同步",
+                            Boolean.TRUE.equals(onlineFlag)
+                                    ? R.string.toast_saved : R.string.toast_saved_offline,
                             Toast.LENGTH_SHORT).show();
                     finish();
                 }
@@ -147,10 +150,12 @@ public class EditActivity extends Activity {
             runOnUiThread(() -> {
                 if (errorText != null) {
                     setBusy(false);
-                    Toast.makeText(this, "删除失败: " + errorText, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.toast_delete_failed, errorText),
+                            Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(this,
-                            Boolean.TRUE.equals(onlineFlag) ? "已删除" : "已离线删除, 点刷新同步",
+                            Boolean.TRUE.equals(onlineFlag)
+                                    ? R.string.toast_deleted : R.string.toast_deleted_offline,
                             Toast.LENGTH_SHORT).show();
                     finish();
                 }

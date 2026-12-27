@@ -39,7 +39,7 @@ public class SyncService extends Service {
     public void onCreate() {
         super.onCreate();
         createChannel();
-        startForeground(NOTIFY_ID, buildNotification("正在连接电脑..."));
+        startForeground(NOTIFY_ID, buildNotification(getString(R.string.notify_connecting)));
         running = true;
         worker = new Thread(this::loop, "camp-sse");
         worker.start();
@@ -56,7 +56,7 @@ public class SyncService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         builder.setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("沟通日程")
+                .setContentTitle(getString(R.string.app_name))
                 .setContentText(text)
                 .setContentIntent(pending)
                 .setOngoing(true);
@@ -66,8 +66,8 @@ public class SyncService extends Service {
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, "日程实时同步", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("保持与电脑热点日程服务的实时连接");
+                    CHANNEL_ID, getString(R.string.notify_channel_name), NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription(getString(R.string.notify_channel_desc));
             channel.setShowBadge(false);
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) {
@@ -100,7 +100,7 @@ public class SyncService extends Service {
                 if (status != 200) {
                     throw new IllegalStateException("HTTP " + status);
                 }
-                updateNotification("实时同步已连接");
+                updateNotification(getString(R.string.notify_connected));
                 BufferedReader reader = new BufferedReader(
                         new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
                 String line;
@@ -129,7 +129,7 @@ public class SyncService extends Service {
             if (!running) {
                 break;
             }
-            updateNotification("等待电脑服务...");
+            updateNotification(getString(R.string.notify_waiting));
             try {
                 Thread.sleep(3000);
             } catch (InterruptedException e) {

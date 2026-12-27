@@ -16,18 +16,28 @@ public class MainActivity extends Activity {
     private TextView serverInfo;
     private TextView eventsText;
     private TextView refreshButton;
+    private TextView themeButton;
+    private boolean lightTheme;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        lightTheme = Theme.isLight(this);
+        setTheme(lightTheme ? R.style.AppThemeLight : R.style.AppTheme);
         setContentView(R.layout.activity_main);
         serverInfo = findViewById(R.id.server_info);
         eventsText = findViewById(R.id.events_text);
         refreshButton = findViewById(R.id.main_refresh);
+        themeButton = findViewById(R.id.main_theme);
 
         render();
         refreshButton.setOnClickListener(v -> syncNow());
         findViewById(R.id.main_add_widget).setOnClickListener(v -> requestPinWidget());
+        themeButton.setOnClickListener(v -> {
+            Theme.toggle(getApplicationContext());
+            CampWidgetProvider.updateAll(getApplicationContext());
+            recreate();
+        });
         SyncService.start(getApplicationContext());
         CampWidgetProvider.refreshAsync(getApplicationContext());
     }
@@ -44,28 +54,38 @@ public class MainActivity extends Activity {
             PendingIntent success = PendingIntent.getActivity(this, 0, intent, flags);
             manager.requestPinAppWidget(provider, null, success);
         } else {
-            Toast.makeText(this, "桌面不支持一键添加, 请手动长按桌面 -> 小组件 -> 沟通日程",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.main_pin_unsupported, Toast.LENGTH_LONG).show();
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // 小组件里切换主题后回到主页时, 需要按新主题重建界面
+        if (lightTheme != Theme.isLight(this)) {
+            recreate();
+            return;
+        }
         render();
     }
 
     private void render() {
+        themeButton.setText(Theme.isLight(this)
+                ? R.string.theme_switch_dark : R.string.theme_switch_light);
         String url = Api.serverUrl(this);
-        String syncAt = Api.prefs(this).getString(Api.KEY_SYNC, "未同步");
+        String syncAt = Api.prefs(this).getString(Api.KEY_SYNC, "");
         int pending = Api.pendingCount(this);
-        serverInfo.setText("服务器: " + url + "  ·  上次同步: " + syncAt
-                + (pending > 0 ? "  ·  待同步 " + pending + " 条" : ""));
+        String line = getString(R.string.main_server, url,
+                syncAt.isEmpty() ? getString(R.string.main_never_synced) : syncAt);
+        if (pending > 0) {
+            line += getString(R.string.main_pending_suffix, pending);
+        }
+        serverInfo.setText(line);
         StringBuilder sb = new StringBuilder();
         List<CampWidgetProvider.Row> rows = CampWidgetProvider.readRows(
                 Api.prefs(this).getString(Api.KEY_CACHE, ""));
         if (rows.isEmpty()) {
-            sb.append("还没有日程数据, 点上方 立即同步.");
+            sb.append(getString(R.string.main_no_data));
         } else {
             for (CampWidgetProvider.Row row : rows) {
                 sb.append(row.time).append("\n");
@@ -98,11 +118,11 @@ public class MainActivity extends Activity {
                 int pending = Api.pendingCount(this);
                 String message;
                 if (errorText == null) {
-                    message = "已同步";
+                    message = getString(R.string.main_toast_synced);
                 } else if (pending > 0) {
-                    message = "离线, 还有 " + pending + " 条待同步";
+                    message = getString(R.string.main_toast_offline, pending);
                 } else {
-                    message = "同步失败: " + errorText;
+                    message = getString(R.string.main_toast_sync_failed, errorText);
                 }
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
             });

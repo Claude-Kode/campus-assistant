@@ -7,6 +7,7 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -16,7 +17,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 
-/** 小组件 "语音" 按钮: 录音 WAV -> 上传电脑 -> 显示电脑返回的 AI 结果. */
+/** 小组件 "Voice" 按钮: 录音 WAV -> 上传电脑 -> 显示电脑返回的 AI 结果. */
 public class VoiceActivity extends Activity {
     private static final int SAMPLE_RATE = 16000;
     private static final int REQ_AUDIO = 21;
@@ -42,6 +43,7 @@ public class VoiceActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setTheme(Theme.isLight(this) ? R.style.EditThemeLight : R.style.EditTheme);
         setContentView(R.layout.activity_voice);
         if (getWindow() != null) {
             int width = (int) (340 * getResources().getDisplayMetrics().density);
@@ -60,7 +62,7 @@ public class VoiceActivity extends Activity {
         });
 
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            statusText.setText("需要麦克风权限才能语音输入");
+            statusText.setText(R.string.voice_need_permission);
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
         } else {
             startRecording();
@@ -76,7 +78,7 @@ public class VoiceActivity extends Activity {
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startRecording();
         } else {
-            showError("没有麦克风权限");
+            showError(getString(R.string.voice_no_permission));
         }
     }
 
@@ -92,14 +94,14 @@ public class VoiceActivity extends Activity {
         state = STATE_RECORDING;
         recording = true;
         pcmBytes = null;
-        transcriptText.setVisibility(android.view.View.GONE);
-        replyText.setVisibility(android.view.View.GONE);
-        statusText.setText("正在听... 说完点 停止并发送");
-        actionButton.setVisibility(android.view.View.VISIBLE);
+        transcriptText.setVisibility(View.GONE);
+        replyText.setVisibility(View.GONE);
+        statusText.setText(R.string.voice_listening);
+        actionButton.setVisibility(View.VISIBLE);
         actionButton.setEnabled(true);
         actionButton.setAlpha(1.0f);
         actionButton.setText(R.string.voice_action);
-        cancelButton.setVisibility(android.view.View.VISIBLE);
+        cancelButton.setVisibility(View.VISIBLE);
         cancelButton.setText(R.string.action_cancel);
 
         try {
@@ -115,7 +117,7 @@ public class VoiceActivity extends Activity {
             if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
                 recorder.release();
                 recorder = null;
-                showError("无法初始化麦克风");
+                showError(getString(R.string.voice_mic_failed));
                 return;
             }
             final AudioRecord rec = recorder;
@@ -155,7 +157,7 @@ public class VoiceActivity extends Activity {
             }, "camp-record");
             recordThread.start();
         } catch (Exception e) {
-            showError("录音失败: " + e.getMessage());
+            showError(getString(R.string.voice_record_failed, e.getMessage()));
         }
     }
 
@@ -176,15 +178,15 @@ public class VoiceActivity extends Activity {
             pcm = pcmBytes;
         }
         if (pcm == null || pcm.length < 3200) {
-            showError("录音太短");
+            showError(getString(R.string.voice_too_short));
             return;
         }
         final byte[] wav = buildWav(pcm, SAMPLE_RATE);
-        statusText.setText("正在识别和思考...");
+        statusText.setText(R.string.voice_processing);
         actionButton.setEnabled(false);
         actionButton.setAlpha(0.5f);
-        actionButton.setText("处理中...");
-        cancelButton.setVisibility(android.view.View.GONE);
+        actionButton.setText(R.string.voice_action_busy);
+        cancelButton.setVisibility(View.GONE);
 
         new Thread(() -> {
             try {
@@ -197,37 +199,37 @@ public class VoiceActivity extends Activity {
                 CampWidgetProvider.updateAll(getApplicationContext());
                 runOnUiThread(() -> showResult(result));
             } catch (Exception e) {
-                runOnUiThread(() -> showError("失败: " + e.getMessage()));
+                runOnUiThread(() -> showError(getString(R.string.voice_failed, e.getMessage())));
             }
         }, "camp-voice").start();
     }
 
     private void showResult(JSONObject result) {
         state = STATE_RESULT;
-        statusText.setText("完成");
+        statusText.setText(R.string.voice_done);
         String transcript = result.optString("transcript", "");
         String reply = result.optString("reply", "");
-        transcriptText.setText("你说: " + transcript);
-        transcriptText.setVisibility(android.view.View.VISIBLE);
+        transcriptText.setText(getString(R.string.voice_you_said, transcript));
+        transcriptText.setVisibility(View.VISIBLE);
         replyText.setText(reply);
-        replyText.setVisibility(android.view.View.VISIBLE);
-        actionButton.setVisibility(android.view.View.VISIBLE);
+        replyText.setVisibility(View.VISIBLE);
+        actionButton.setVisibility(View.VISIBLE);
         actionButton.setEnabled(true);
         actionButton.setAlpha(1.0f);
-        actionButton.setText("完成");
-        cancelButton.setVisibility(android.view.View.GONE);
+        actionButton.setText(R.string.voice_action_done);
+        cancelButton.setVisibility(View.GONE);
     }
 
     private void showError(String message) {
         state = STATE_ERROR;
         statusText.setText(message);
-        transcriptText.setVisibility(android.view.View.GONE);
-        replyText.setVisibility(android.view.View.GONE);
-        actionButton.setVisibility(android.view.View.VISIBLE);
+        transcriptText.setVisibility(View.GONE);
+        replyText.setVisibility(View.GONE);
+        actionButton.setVisibility(View.VISIBLE);
         actionButton.setEnabled(true);
         actionButton.setAlpha(1.0f);
-        actionButton.setText("关闭");
-        cancelButton.setVisibility(android.view.View.GONE);
+        actionButton.setText(R.string.voice_action_close);
+        cancelButton.setVisibility(View.GONE);
     }
 
     private static byte[] buildWav(byte[] pcm, int sampleRate) {

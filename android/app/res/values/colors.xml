@@ -1,17 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ink">#102A43</color>
-    <color name="ink_soft">#8FB0C9</color>
-    <color name="widget_bg">#142F48</color>
-    <color name="row_bg">#1B3B57</color>
-    <color name="row_bg_pressed">#27506F</color>
-    <color name="accent">#FF9166</color>
-    <color name="blue">#1766E0</color>
+    <!-- 公共 -->
     <color name="white">#FFFFFF</color>
-    <color name="danger">#D92D20</color>
-    <color name="danger_bg">#4A2528</color>
-    <color name="dialog_bg">#FFFFFF</color>
-    <color name="input_bg">#F4F8FB</color>
-    <color name="input_stroke">#C7D6E2</color>
-    <color name="text_soft">#5D7488</color>
+    <color name="blue">#1766E0</color>
+    <color name="blue_soft">#4C9AFF</color>
+    <color name="orange">#F26430</color>
+
+    <!-- 深色主题 (默认) -->
+    <color name="dark_screen_bg">#0F2438</color>
+    <color name="dark_bar_bg">#0B1D2E</color>
+    <color name="dark_dialog_bg">#142F48</color>
+    <color name="dark_input_bg">#0F2438</color>
+    <color name="dark_input_stroke">#2B4C68</color>
+    <color name="dark_plain_btn_bg">#1B3B57</color>
+    <color name="dark_text_primary">#FFFFFF</color>
+    <color name="dark_text_secondary">#8FB0C9</color>
+    <color name="dark_danger_bg">#4A2528</color>
+    <color name="dark_danger_stroke">#7A3B3F</color>
+    <color name="dark_danger_text">#FF8A80</color>
+    <color name="dark_accent">#FF9166</color>
+
+    <!-- 浅色主题 -->
+    <color name="light_screen_bg">#EAF1F4</color>
+    <color name="light_bar_bg">#EAF1F4</color>
+    <color name="light_dialog_bg">#FFFFFF</color>
+    <color name="light_input_bg">#F4F8FB</color>
+    <color name="light_input_stroke">#C7D6E2</color>
+    <color name="light_plain_btn_bg">#F4F8FB</color>
+    <color name="light_text_primary">#102A43</color>
+    <color name="light_text_secondary">#5D7488</color>
+    <color name="light_danger_bg">#FEECEA</color>
+    <color name="light_danger_stroke">#F5B5AE</color>
+    <color name="light_danger_text">#D92D20</color>
+    <color name="light_accent">#D9480F</color>
+
+    <!-- 小组件深色 -->
+    <color name="widget_bg">#142F48</color>
+    <color name="widget_stroke">#2B4C68</color>
+    <color name="row_bg">#1B3B57</color>
+    <color name="day_bg">#1F405E</color>
+    <color name="widget_btn_bg">#2A4F70</color>
+
+    <!-- 小组件浅色 -->
+    <color name="widget_bg_light">#FFFFFF</color>
+    <color name="widget_stroke_light">#D9E2EC</color>
+    <color name="row_bg_light">#EEF4F9</color>
+    <color name="day_bg_light">#DCEBFA</color>
+    <color name="widget_btn_bg_light">#D9E6F2</color>
 </resources>

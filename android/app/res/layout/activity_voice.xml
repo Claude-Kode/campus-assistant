@@ -10,7 +10,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/voice_title"
-        android:textColor="@color/ink"
+        android:textColor="?attr/campTextPrimary"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -19,8 +19,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="正在准备麦克风..."
-        android:textColor="@color/text_soft"
+        android:text="@string/voice_preparing"
+        android:textColor="?attr/campTextSecondary"
         android:textSize="14sp" />
 
     <TextView
@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:textColor="@color/text_soft"
+        android:textColor="?attr/campTextSecondary"
         android:textSize="13sp"
         android:visibility="gone" />
 
@@ -38,7 +38,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:lineSpacingExtra="3dp"
-        android:textColor="@color/ink"
+        android:textColor="?attr/campTextPrimary"
         android:textSize="15sp"
         android:textStyle="bold"
         android:visibility="gone" />
@@ -59,7 +59,7 @@
             android:paddingTop="11dp"
             android:paddingBottom="11dp"
             android:text="@string/action_cancel"
-            android:textColor="@color/ink"
+            android:textColor="?attr/campTextPrimary"
             android:textSize="14sp"
             android:textStyle="bold" />
 

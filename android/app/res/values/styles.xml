@@ -1,19 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">@color/blue</item>
-        <item name="android:statusBarColor">@color/ink</item>
-        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:colorAccent">@color/blue_soft</item>
+        <item name="android:windowBackground">@color/dark_screen_bg</item>
+        <item name="android:statusBarColor">@color/dark_bar_bg</item>
+        <item name="android:navigationBarColor">@color/dark_bar_bg</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="campScreenBg">@color/dark_screen_bg</item>
+        <item name="campDialogBg">@color/dark_dialog_bg</item>
+        <item name="campInputBg">@color/dark_input_bg</item>
+        <item name="campInputStroke">@color/dark_input_stroke</item>
+        <item name="campPlainBtnBg">@color/dark_plain_btn_bg</item>
+        <item name="campDangerBg">@color/dark_danger_bg</item>
+        <item name="campDangerStroke">@color/dark_danger_stroke</item>
+        <item name="campDangerText">@color/dark_danger_text</item>
+        <item name="campTextPrimary">@color/dark_text_primary</item>
+        <item name="campTextSecondary">@color/dark_text_secondary</item>
     </style>
 
-    <style name="EditTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+    <style name="AppThemeLight" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/blue</item>
+        <item name="android:windowBackground">@color/light_screen_bg</item>
+        <item name="android:statusBarColor">@color/light_bar_bg</item>
+        <item name="android:navigationBarColor">@color/light_bar_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="campScreenBg">@color/light_screen_bg</item>
+        <item name="campDialogBg">@color/light_dialog_bg</item>
+        <item name="campInputBg">@color/light_input_bg</item>
+        <item name="campInputStroke">@color/light_input_stroke</item>
+        <item name="campPlainBtnBg">@color/light_plain_btn_bg</item>
+        <item name="campDangerBg">@color/light_danger_bg</item>
+        <item name="campDangerStroke">@color/light_danger_stroke</item>
+        <item name="campDangerText">@color/light_danger_text</item>
+        <item name="campTextPrimary">@color/light_text_primary</item>
+        <item name="campTextSecondary">@color/light_text_secondary</item>
+    </style>
+
+    <style name="EditTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:colorAccent">@color/blue_soft</item>
+        <item name="android:windowSoftInputMode">stateVisible|adjustResize</item>
+        <item name="campDialogBg">@color/dark_dialog_bg</item>
+        <item name="campInputBg">@color/dark_input_bg</item>
+        <item name="campInputStroke">@color/dark_input_stroke</item>
+        <item name="campPlainBtnBg">@color/dark_plain_btn_bg</item>
+        <item name="campDangerBg">@color/dark_danger_bg</item>
+        <item name="campDangerStroke">@color/dark_danger_stroke</item>
+        <item name="campDangerText">@color/dark_danger_text</item>
+        <item name="campTextPrimary">@color/dark_text_primary</item>
+        <item name="campTextSecondary">@color/dark_text_secondary</item>
+    </style>
+
+    <style name="EditThemeLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:windowCloseOnTouchOutside">true</item>
         <item name="android:colorAccent">@color/blue</item>
         <item name="android:windowSoftInputMode">stateVisible|adjustResize</item>
+        <item name="campDialogBg">@color/light_dialog_bg</item>
+        <item name="campInputBg">@color/light_input_bg</item>
+        <item name="campInputStroke">@color/light_input_stroke</item>
+        <item name="campPlainBtnBg">@color/light_plain_btn_bg</item>
+        <item name="campDangerBg">@color/light_danger_bg</item>
+        <item name="campDangerStroke">@color/light_danger_stroke</item>
+        <item name="campDangerText">@color/light_danger_text</item>
+        <item name="campTextPrimary">@color/light_text_primary</item>
+        <item name="campTextSecondary">@color/light_text_secondary</item>
     </style>
 </resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Activity/弹窗主题属性: 由 AppTheme/AppThemeLight 与 EditTheme/EditThemeLight 提供 -->
+    <attr name="campScreenBg" format="color" />
+    <attr name="campDialogBg" format="color" />
+    <attr name="campInputBg" format="color" />
+    <attr name="campInputStroke" format="color" />
+    <attr name="campPlainBtnBg" format="color" />
+    <attr name="campDangerBg" format="color" />
+    <attr name="campDangerStroke" format="color" />
+    <attr name="campDangerText" format="color" />
+    <attr name="campTextPrimary" format="color" />
+    <attr name="campTextSecondary" format="color" />
+</resources>

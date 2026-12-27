@@ -12,11 +12,15 @@ import android.widget.RemoteViews;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class CampWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "com.camp.calendar.ACTION_REFRESH";
+    public static final String ACTION_TOGGLE_THEME = "com.camp.calendar.ACTION_TOGGLE_THEME";
     public static final String EXTRA_EVENT_ID = "event_id";
     private static final int MAX_ROWS = 8;
 
@@ -41,6 +45,12 @@ public class CampWidgetProvider extends AppWidgetProvider {
                     pending.finish();
                 }
             }).start();
+            return;
+        }
+        if (ACTION_TOGGLE_THEME.equals(action)) {
+            Context app = context.getApplicationContext();
+            Theme.toggle(app);
+            updateAll(app);
             return;
         }
         if (AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(action)) {
@@ -92,24 +102,59 @@ public class CampWidgetProvider extends AppWidgetProvider {
     }
 
     static void updateWidget(Context context, AppWidgetManager manager, int widgetId) {
+        boolean light = Theme.isLight(context);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
+        views.setInt(R.id.widget_root, "setBackgroundResource", Theme.widgetBg(light));
+        views.setTextColor(R.id.widget_title, Theme.textPrimary(light));
+        views.setTextColor(R.id.widget_empty, Theme.textSecondary(light));
         SharedPreferences prefs = Api.prefs(context);
         String syncAt = prefs.getString(Api.KEY_SYNC, "");
         int pending = Api.pendingCount(context);
         if (pending > 0) {
-            views.setTextViewText(R.id.widget_status, "待同步 " + pending + " 条");
-            views.setTextColor(R.id.widget_status, 0xFFFF9166);
+            views.setTextViewText(R.id.widget_status, context.getString(R.string.widget_pending, pending));
+            views.setTextColor(R.id.widget_status, Theme.accent(light));
         } else {
-            views.setTextViewText(R.id.widget_status, syncAt.isEmpty() ? "未连接" : "已同步 " + syncAt);
-            views.setTextColor(R.id.widget_status, 0xFF8FB0C9);
+            views.setTextViewText(R.id.widget_status, syncAt.isEmpty()
+                    ? context.getString(R.string.widget_status_offline)
+                    : context.getString(R.string.widget_status_synced, syncAt));
+            views.setTextColor(R.id.widget_status, Theme.textSecondary(light));
         }
+        views.setTextViewText(R.id.widget_theme, context.getString(
+                light ? R.string.theme_dark_short : R.string.theme_light_short));
+        views.setTextColor(R.id.widget_theme, Theme.textPrimary(light));
+        views.setInt(R.id.widget_theme, "setBackgroundResource", Theme.widgetBtnBg(light));
+        views.setOnClickPendingIntent(R.id.widget_theme, toggleThemePendingIntent(context));
+        views.setTextColor(R.id.widget_refresh, Theme.textPrimary(light));
+        views.setInt(R.id.widget_refresh, "setBackgroundResource", Theme.widgetBtnBg(light));
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPendingIntent(context));
         views.setOnClickPendingIntent(R.id.widget_voice, voicePendingIntent(context));
-        views.setTextViewText(R.id.widget_empty, syncAt.isEmpty() ? "未连接, 点刷新重试" : "暂无日程");
+        views.setTextViewText(R.id.widget_empty, syncAt.isEmpty()
+                ? context.getString(R.string.widget_empty_offline)
+                : context.getString(R.string.widget_empty_no_events));
         views.setEmptyView(R.id.widget_list, R.id.widget_empty);
         views.setRemoteAdapter(R.id.widget_list, new Intent(context, CampWidgetService.class));
         views.setPendingIntentTemplate(R.id.widget_list, editTemplatePendingIntent(context));
         manager.updateAppWidget(widgetId, views);
+    }
+
+    /** 日期标题: 今天显示 Today, 星期由日期本地换算成英文缩写, 不依赖服务端中文 weekday. */
+    static String dayLabel(JSONObject day) {
+        int month = day.optInt("month");
+        int dom = day.optInt("day");
+        String weekday = englishWeekday(day.optString("date", ""), day.optString("weekday", ""));
+        String label = month + "/" + dom + (weekday.isEmpty() ? "" : " " + weekday);
+        if (day.optBoolean("is_today", false)) {
+            return "Today · " + label;
+        }
+        return label;
+    }
+
+    private static String englishWeekday(String date, String fallback) {
+        try {
+            return LocalDate.parse(date).getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.ENGLISH);
+        } catch (Exception e) {
+            return fallback == null ? "" : fallback;
+        }
     }
 
     static List<Row> readRows(String raw) {
@@ -129,12 +174,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
                 if (events == null) {
                     continue;
                 }
-                String dayLabel;
-                if (day.optBoolean("is_today", false)) {
-                    dayLabel = "今天";
-                } else {
-                    dayLabel = day.optInt("month") + "/" + day.optInt("day") + " " + day.optString("weekday");
-                }
+                String dayLabel = dayLabel(day);
                 for (int j = 0; j < events.length() && rows.size() < MAX_ROWS; j++) {
                     JSONObject ev = events.getJSONObject(j);
                     Row row = new Row();
@@ -146,7 +186,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
                         span = start + "-" + end;
                     }
                     row.time = span.isEmpty() ? dayLabel : dayLabel + " " + span;
-                    row.title = ev.optString("title", "(无标题)");
+                    row.title = ev.optString("title", "(Untitled)");
                     StringBuilder meta = new StringBuilder();
                     String place = ev.optString("place", "");
                     String teacher = ev.optString("teacher", "");
@@ -183,6 +223,16 @@ public class CampWidgetProvider extends AppWidgetProvider {
         return PendingIntent.getBroadcast(
                 context,
                 1001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent toggleThemePendingIntent(Context context) {
+        Intent intent = new Intent(context, CampWidgetProvider.class);
+        intent.setAction(ACTION_TOGGLE_THEME);
+        return PendingIntent.getBroadcast(
+                context,
+                3001,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
