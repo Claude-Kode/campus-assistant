@@ -6,6 +6,8 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
@@ -132,7 +134,8 @@ public class MainActivity extends Activity {
         findViewById(R.id.timeline_back).setOnClickListener(v -> closeTimeline());
 
         calendarScroll.setOnEdgeSwipeListener(() -> openTimeline(), null);
-        timelineScroll.setOnEdgeSwipeListener(null, () -> closeTimeline());
+        // 全屏时间管理页: 顶部下滑或滑到底部继续上滑都返回日历页
+        timelineScroll.setOnEdgeSwipeListener(() -> closeTimeline(), () -> closeTimeline());
         // 时间管理页左右滑: 左滑下一天, 右滑上一天
         timelineScroll.setOnHorizontalSwipeListener(
                 () -> shiftSelectedDay(1), () -> shiftSelectedDay(-1));
@@ -181,16 +184,58 @@ public class MainActivity extends Activity {
         }, "camp-main-sync").start();
     }
 
+    private String currentHomePackage() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            ResolveInfo info = getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+            if (info != null && info.activityInfo != null) {
+                return info.activityInfo.packageName;
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
     private void requestPinWidget() {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);
         ComponentName provider = new ComponentName(this, CampWidgetProvider.class);
-        if (Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported()) {
+        String launcher = currentHomePackage();
+        boolean vivoLauncher = launcher != null
+                && (launcher.contains("bbk.launcher") || launcher.contains("vivo"));
+        // vivo/OriginOS 桌面会谎报支持 requestPinAppWidget 但实际不弹确认框, 直接走手动添加引导
+        if (!vivoLauncher && Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported()) {
             Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
             PendingIntent success = PendingIntent.getActivity(this, 0, intent, flags);
-            manager.requestPinAppWidget(provider, null, success);
-        } else {
-            Toast.makeText(this, R.string.main_pin_unsupported, Toast.LENGTH_LONG).show();
+            try {
+                manager.requestPinAppWidget(provider, null, success);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        showAddWidgetGuide(vivoLauncher);
+    }
+
+    private void showAddWidgetGuide(boolean vivoLauncher) {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_add_widget);
+        TextView steps = dialog.findViewById(R.id.add_widget_steps);
+        steps.setText(vivoLauncher ? R.string.add_widget_steps_vivo : R.string.add_widget_steps_generic);
+        dialog.findViewById(R.id.add_widget_cancel).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.add_widget_home).setOnClickListener(v -> {
+            dialog.dismiss();
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            home.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(home);
+        });
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(dp(320), android.view.WindowManager.LayoutParams.WRAP_CONTENT);
         }
     }
 

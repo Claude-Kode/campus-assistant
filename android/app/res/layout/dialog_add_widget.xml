@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/dialog_bg"
+    android:orientation="vertical"
+    android:padding="22dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:text="@string/add_widget_title"
+        android:textColor="?attr/campTextPrimary"
+        android:textSize="20sp" />
+
+    <TextView
+        android:id="@+id/add_widget_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:lineSpacingExtra="2dp"
+        android:text="@string/add_widget_subtitle"
+        android:textColor="?attr/campTextSecondary"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/add_widget_steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/event_card_bg"
+        android:lineSpacingExtra="6dp"
+        android:padding="14dp"
+        android:text="@string/add_widget_steps_generic"
+        android:textColor="?attr/campTextPrimary"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/add_widget_cancel"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_plain"
+            android:gravity="center"
+            android:text="@string/action_cancel"
+            android:textColor="?attr/campTextPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/add_widget_home"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_primary"
+            android:gravity="center"
+            android:text="@string/add_widget_go_home"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

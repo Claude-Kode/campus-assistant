@@ -139,7 +139,8 @@ public class CampWidgetProvider extends AppWidgetProvider {
         views.setInt(R.id.widget_refresh, "setBackgroundResource", Theme.widgetBtnBg(light));
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPendingIntent(context));
         views.setOnClickPendingIntent(R.id.widget_voice, voicePendingIntent(context));
-        // 点标题区或空白区进入 App 主页; 事件行仍打开编辑面板, 按钮仍各司其职
+        // 除按钮外点小组件任意位置都进入 App 主页: 标题区/空白区/列表空白/日期标题行;
+        // 事件行仍打开编辑面板
         PendingIntent openApp = mainPendingIntent(context);
         views.setOnClickPendingIntent(R.id.widget_header, openApp);
         views.setOnClickPendingIntent(R.id.widget_empty, openApp);
@@ -148,8 +149,11 @@ public class CampWidgetProvider extends AppWidgetProvider {
                 ? context.getString(R.string.widget_empty_offline)
                 : context.getString(R.string.widget_empty_no_events));
         views.setEmptyView(R.id.widget_list, R.id.widget_empty);
-        views.setRemoteAdapter(R.id.widget_list, new Intent(context, CampWidgetService.class));
-        views.setPendingIntentTemplate(R.id.widget_list, editTemplatePendingIntent(context));
+        Intent serviceIntent = new Intent(context, CampWidgetService.class);
+        serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+        views.setRemoteAdapter(R.id.widget_list, serviceIntent);
+        // 列表项统一走中转 Activity: 事件行 -> 编辑面板, 日期标题行/底部空白 -> 主页
+        views.setPendingIntentTemplate(R.id.widget_list, clickTemplatePendingIntent(context));
         manager.updateAppWidget(widgetId, views);
     }
 
@@ -193,7 +197,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent mainPendingIntent(Context context) {
+    static PendingIntent mainPendingIntent(Context context) {
         Intent intent = new Intent(context, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(
@@ -213,8 +217,8 @@ public class CampWidgetProvider extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent editTemplatePendingIntent(Context context) {
-        Intent intent = new Intent(context, EditActivity.class);
+    private static PendingIntent clickTemplatePendingIntent(Context context) {
+        Intent intent = new Intent(context, WidgetClickActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(
                 context,
