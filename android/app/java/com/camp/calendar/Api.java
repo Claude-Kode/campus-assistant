@@ -199,6 +199,40 @@ final class Api {
         return request(context, "DELETE", "/api/events/" + id, null);
     }
 
+    /** 上传 WAV 到电脑端 /api/agent/voice, 电脑完成识别 + AI 改日程并返回文本. */
+    static JSONObject voice(Context context, byte[] wav) throws Exception {
+        String base = serverUrl(context);
+        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/api/agent/voice").openConnection();
+        conn.setConnectTimeout(4000);
+        conn.setReadTimeout(90000);
+        conn.setRequestMethod("POST");
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", "audio/wav");
+        conn.setFixedLengthStreamingMode(wav.length);
+        OutputStream out = conn.getOutputStream();
+        try {
+            out.write(wav);
+        } finally {
+            out.close();
+        }
+        int status = conn.getResponseCode();
+        InputStream stream = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        String text = stream != null ? readAll(stream) : "";
+        conn.disconnect();
+        JSONObject obj;
+        try {
+            obj = new JSONObject(text);
+        } catch (Exception e) {
+            obj = new JSONObject();
+            obj.put("ok", false);
+            obj.put("error", "HTTP " + status);
+        }
+        if (status >= 400 || !obj.optBoolean("ok", false)) {
+            throw new ApiException(status, obj.optString("error", "HTTP " + status));
+        }
+        return obj;
+    }
+
     static JSONObject findEvent(Context context, int id) {
         try {
             String raw = prefs(context).getString(KEY_CACHE, "");

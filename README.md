@@ -41,7 +41,8 @@ uv run camp --help
 | 日程 | `camp cal add/week/day/ls/rm/export/import` | 日程表读写, 支持每周重复与一次性; `cal export --ics` 导出可导入手机系统日历的 .ics |
 | 手机日程同步 | `camp cal sync --days 14` | 写入本机 Radicale 日历集合, 手机通过热点 CalDAV 刷新日程 |
 | 热点实时日程 | `camp hotspot` | 局域网 HTTP + SSE 实时推送 + UDP 发现 (:8767), 手机浏览器打开 `http://camp.local:8766/` 即可; 提供 `POST/DELETE /api/events/{id}` 写接口 |
-| 安卓桌面小组件 | `android/` | 轻量原生 App, 小组件点击条目弹编辑面板, 每条可直接点删除; 首次使用需用 Android SDK 构建并用 adb 安装, 见 `android/README.md` |
+| 安卓桌面小组件 | `android/` | 轻量原生 App, 小组件点击条目弹编辑面板, 每条可直接点删除, 离线编辑+刷新同步, SSE 自动刷新, 橙色 `语音` 按钮录音上传电脑; 首次使用需用 Android SDK 构建并用 adb 安装, 见 `android/README.md` |
+| 语音/AI 改日程 | `POST /api/agent/voice` / `POST /api/agent/chat` | 电脑端用 DeepSeek `/v1/tools/asr` + `deepseek-flash` 工具调用直接增删改日程 (删除不二次确认), 需要环境变量 `DEEPSEEK_API_KEY` |
 | 作业 | `camp hw list` | 五个平台未交作业汇总, 导出 `作业清单.md` |
 | 作业 | `camp hw submit <url> --file X [--yes]` | U+ 附件作业提交 (默认 dry-run) |
 | 平台 | `camp zhs / uplus / cx / dfn / xtx / sjjx` | 各平台登录与专用采集 |

@@ -6,6 +6,9 @@
   GET /api/stream    SSE 推送, calendar.json 一变就通知手机
   GET /feed.ics      实时生成的 iCalendar (热点 ICS 订阅)
   GET /health        健康检查
+  POST /api/events/{id} 更新日程; DELETE /api/events/{id} 删除日程 (同时同步 Radicale)
+  POST /api/agent/chat   JSON {"text": ...} 交电脑端 DeepSeek Agent 直接增删改日程
+  POST /api/agent/voice  raw WAV -> 电脑端语音识别 (DeepSeek /v1/tools/asr) -> DeepSeek Agent
 
 同时通过 mDNS 广播 camp.local, 热点 IP 变化时手机仍可用
 http://camp.local:8766/ 访问 (需浏览器支持 .local 解析).
@@ -448,14 +451,17 @@ class HotspotHandler(BaseHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self._send_bytes(status, body, "application/json; charset=utf-8")
 
-    def _read_json(self) -> dict:
+    def _read_raw(self, limit: int) -> bytes:
         try:
             length = int(self.headers.get("Content-Length") or "0")
         except ValueError:
             length = 0
-        if length <= 0 or length > 1_000_000:
+        if length <= 0 or length > limit:
             raise EventOpError(400, "invalid body")
-        raw = self.rfile.read(length)
+        return self.rfile.read(length)
+
+    def _read_json(self) -> dict:
+        raw = self._read_raw(1_000_000)
         try:
             return json.loads(raw.decode("utf-8"))
         except Exception:
@@ -567,10 +573,39 @@ class HotspotHandler(BaseHTTPRequestHandler):
             return
         self._handle_update(event_id)
 
+    def _handle_agent_voice(self) -> None:
+        from camp.hotspot import agent
+
+        try:
+            raw = self._read_raw(agent.MAX_AUDIO_BYTES)
+            self._send_json(agent.handle_voice(raw))
+        except (EventOpError, agent.AgentError) as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 400)
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+
+    def _handle_agent_chat(self) -> None:
+        from camp.hotspot import agent
+
+        try:
+            payload = self._read_json()
+            self._send_json(agent.handle_chat(payload))
+        except (EventOpError, agent.AgentError) as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 400)
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+
     def do_POST(self) -> None:  # noqa: N802
-        # Android HttpURLConnection 不支持 PATCH, 允许 POST /api/events/{id} 更新.
         parsed = urlparse(self.path)
-        event_id = _parse_event_path(parsed.path)
+        path = parsed.path
+        if path == "/api/agent/voice":
+            self._handle_agent_voice()
+            return
+        if path == "/api/agent/chat":
+            self._handle_agent_chat()
+            return
+        # Android HttpURLConnection 不支持 PATCH, 允许 POST /api/events/{id} 更新.
+        event_id = _parse_event_path(path)
         if event_id is None:
             self._send_json({"ok": False, "error": "not found"}, 404)
             return

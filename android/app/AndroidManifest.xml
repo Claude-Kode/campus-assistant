@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:allowBackup="false"
@@ -32,6 +33,13 @@
             android:label="@string/edit_title"
             android:theme="@style/EditTheme"
             android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <activity
+            android:name=".VoiceActivity"
+            android:exported="false"
+            android:label="@string/voice_title"
+            android:theme="@style/EditTheme"
+            android:windowSoftInputMode="adjustResize" />
 
         <service
             android:name=".SyncService"

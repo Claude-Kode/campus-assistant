@@ -4,6 +4,9 @@
     <string name="edit_title">编辑日程</string>
     <string name="widget_title">校园日程</string>
     <string name="widget_refresh">刷新</string>
+    <string name="widget_voice">语音</string>
+    <string name="voice_title">沟通日程</string>
+    <string name="voice_action">停止并发送</string>
     <string name="widget_empty">加载中...</string>
     <string name="action_save">保存</string>
     <string name="action_delete">删除</string>

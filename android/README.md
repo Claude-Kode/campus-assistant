@@ -47,8 +47,23 @@ adb install -r android\build\camp-calendar-debug.apk
   - 断线 3 秒重连, 重新 UDP 发现电脑
 - 临时测试事件已清理; debug keystore 固定为 `android/debug.keystore`, 后续 `adb install -r` 可直接覆盖安装 (vivo 会弹 `Continue installing` 需点一下或 adb 自动点)
 
+## 语音 + AI (2026-12-27 追加)
+
+- 小组件标题栏新增橙色 `语音` 按钮 -> 弹出 `VoiceActivity` (悬浮 Dialog):
+  - 自动开始用 `AudioRecord` 录音 (16kHz mono 16-bit PCM, WAV), 状态提示 `正在听...`, 按钮 `停止并发送`
+  - 停止后把 WAV 原始字节 POST 到电脑 `/api/agent/voice`; 手机端不做任何识别/LLM
+  - 电脑端 `camp/hotspot/agent.py`:
+    1. 调 DeepSeek 语音识别 `https://api.deepseek.com/v1/tools/asr` (与 OpenCode voice-input 插件同一接口/同一个 `DEEPSEEK_API_KEY`, 该变量是用户级环境变量)
+    2. 用 `deepseek-flash` 做工具调用 (`list_events` / `add_event` / `update_event` / `delete_event`)
+    3. 删除直接执行, 不做多轮确认; 相对日期由模型按电脑当前日期换算
+    4. 修改会写 `calendar.json` + Radicale, 再经 SSE 让手机小组件刷新
+  - 手机拿到 `{transcript, reply, actions}` 后显示 `你说: ...` 和 AI 确认文本, 点 `完成` 关闭
+- 另提供 `POST /api/agent/chat` JSON `{"text": "..."}` 方便调试/以后 QQ bot 复用
+- 实测:
+  - 文本: `明天下午三点添加一个开会` -> `add_event(2026-12-28 15:00 开会)`; `删掉明天下午三点的开会` -> `delete_event(id)` 直接删除
+  - 语音: 合成 WAV 调 `/api/agent/voice` -> 识别 `后天上午十点, 添加一个语音测试。` -> 添加 `2026-12-29 10:00 语音测试`
+  - 手机实测: 点小组件 `语音` 按钮, 手机麦克风录到 3-4 秒环境声 + 电脑播放的 TTS, 识别文本含大量闲聊仍正确提取命令并添加日程, 弹窗显示 `你说: ...` 和 `已添加: 2026-12-29(周二) 10:00「语音测试」。`; 测试事件已清理
+
 待做:
-- 语音按钮: 小组件加麦克风 -> 透明悬浮 Activity 录音 -> 上传 `/api/agent/voice` -> 电脑端语音识别 + DeepSeek Agent 直接增删改 (AI 删除不做多轮确认) -> 返回文字并 SSE 刷新小组件
-- 语音识别方案待定: 用户提到用 `目前 OpenClaw 的语音输入` (具体入口/API 待确认)
 - 服务端 token 鉴权、服务器部署 (Docker/Caddy HTTPS)
 - 关闭/卸载旧 KashCal / Syncthing-Fork / Notes Widget 等手机冗余 (可选)

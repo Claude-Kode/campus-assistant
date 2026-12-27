@@ -125,6 +125,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
             views.setTextColor(R.id.widget_status, 0xFF8FB0C9);
         }
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPendingIntent(context));
+        views.setOnClickPendingIntent(R.id.widget_voice, voicePendingIntent(context));
 
         List<Row> rows = readRows(prefs.getString(Api.KEY_CACHE, ""));
         views.removeAllViews(R.id.widget_rows);
@@ -222,6 +223,16 @@ public class CampWidgetProvider extends AppWidgetProvider {
         return PendingIntent.getBroadcast(
                 context,
                 1001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent voicePendingIntent(Context context) {
+        Intent intent = new Intent(context, VoiceActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(
+                context,
+                4000,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
