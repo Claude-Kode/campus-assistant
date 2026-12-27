@@ -52,6 +52,9 @@
     <string name="toast_delete_failed">Delete failed: %1$s</string>
 
     <string name="main_sync">Sync</string>
+    <string name="menu_more">More</string>
+    <string name="menu_prev_month">Previous month</string>
+    <string name="menu_next_month">Next month</string>
     <string name="main_add_widget">Add Widget</string>
     <string name="main_widget_days">Widget Days: %1$d</string>
     <string name="menu_light_mode">Switch to Light</string>
@@ -66,9 +69,6 @@
     <string name="widget_days_saved">Widget now shows %1$d days</string>
     <string name="main_day_empty">No events on this day</string>
     <string name="main_untitled">(Untitled)</string>
-    <string name="main_status_synced">Synced %1$s · %2$s</string>
-    <string name="main_status_offline">Not connected · %1$s</string>
-    <string name="main_status_pending">%1$d pending · %2$s</string>
     <string name="main_toast_synced">Synced</string>
     <string name="main_toast_offline">Offline, %1$d pending</string>
     <string name="main_toast_sync_failed">Sync failed: %1$s</string>

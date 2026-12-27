@@ -23,6 +23,14 @@
         <item name="campAccent">@color/dark_accent</item>
         <item name="campOkText">@color/dark_ok</item>
         <item name="campPillBg">@color/dark_pill_bg</item>
+        <item name="campScreenTop">@color/dark_screen_top</item>
+        <item name="campScreenBottom">@color/dark_screen_bottom</item>
+        <item name="campCardTop">@color/dark_card_top</item>
+        <item name="campCardBottom">@color/dark_card_bottom</item>
+        <item name="campEventTop">@color/dark_event_top</item>
+        <item name="campEventBottom">@color/dark_event_bottom</item>
+        <item name="campAccentTint">@color/dark_accent_tint</item>
+        <item name="campPopupBg">@color/dark_popup_bg</item>
     </style>
 
     <style name="AppThemeLight" parent="@android:style/Theme.Material.Light.NoActionBar">
@@ -48,6 +56,14 @@
         <item name="campAccent">@color/light_accent</item>
         <item name="campOkText">@color/light_ok</item>
         <item name="campPillBg">@color/light_pill_bg</item>
+        <item name="campScreenTop">@color/light_screen_top</item>
+        <item name="campScreenBottom">@color/light_screen_bottom</item>
+        <item name="campCardTop">@color/light_card_top</item>
+        <item name="campCardBottom">@color/light_card_bottom</item>
+        <item name="campEventTop">@color/light_event_top</item>
+        <item name="campEventBottom">@color/light_event_bottom</item>
+        <item name="campAccentTint">@color/light_accent_tint</item>
+        <item name="campPopupBg">@color/light_popup_bg</item>
     </style>
 
     <style name="EditTheme" parent="@android:style/Theme.Material.Dialog.Alert">
@@ -72,6 +88,14 @@
         <item name="campAccent">@color/dark_accent</item>
         <item name="campOkText">@color/dark_ok</item>
         <item name="campPillBg">@color/dark_pill_bg</item>
+        <item name="campScreenTop">@color/dark_screen_top</item>
+        <item name="campScreenBottom">@color/dark_screen_bottom</item>
+        <item name="campCardTop">@color/dark_card_top</item>
+        <item name="campCardBottom">@color/dark_card_bottom</item>
+        <item name="campEventTop">@color/dark_event_top</item>
+        <item name="campEventBottom">@color/dark_event_bottom</item>
+        <item name="campAccentTint">@color/dark_accent_tint</item>
+        <item name="campPopupBg">@color/dark_popup_bg</item>
     </style>
 
     <style name="EditThemeLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
@@ -96,5 +120,13 @@
         <item name="campAccent">@color/light_accent</item>
         <item name="campOkText">@color/light_ok</item>
         <item name="campPillBg">@color/light_pill_bg</item>
+        <item name="campScreenTop">@color/light_screen_top</item>
+        <item name="campScreenBottom">@color/light_screen_bottom</item>
+        <item name="campCardTop">@color/light_card_top</item>
+        <item name="campCardBottom">@color/light_card_bottom</item>
+        <item name="campEventTop">@color/light_event_top</item>
+        <item name="campEventBottom">@color/light_event_bottom</item>
+        <item name="campAccentTint">@color/light_accent_tint</item>
+        <item name="campPopupBg">@color/light_popup_bg</item>
     </style>
 </resources>

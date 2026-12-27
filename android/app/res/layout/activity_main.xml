@@ -2,96 +2,139 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/campScreenBg"
-    android:fillViewport="true">
+    android:background="@drawable/screen_bg"
+    android:fillViewport="true"
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingLeft="18dp"
-        android:paddingTop="16dp"
+        android:paddingTop="18dp"
         android:paddingRight="18dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="28dp">
 
+        <!-- 顶部: 品牌 + 状态 + Voice + 更多 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageView
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/brand_bg"
+                android:contentDescription="@string/app_name"
+                android:padding="8dp"
+                android:src="@drawable/ic_calendar_today"
+                android:tint="@color/white" />
+
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:letterSpacing="0.02"
                     android:singleLine="true"
                     android:text="@string/app_name"
                     android:textColor="?attr/campTextPrimary"
-                    android:textSize="24sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/server_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:textColor="?attr/campTextSecondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
-            <TextView
+            <LinearLayout
                 android:id="@+id/main_voice"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="40dp"
                 android:layout_marginLeft="8dp"
-                android:background="@drawable/btn_voice"
+                android:background="@drawable/voice_pill_bg"
+                android:clickable="true"
+                android:elevation="3dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:paddingLeft="12dp"
-                android:paddingTop="8dp"
-                android:paddingRight="12dp"
-                android:paddingBottom="8dp"
-                android:text="@string/widget_voice"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:paddingRight="14dp">
 
-            <TextView
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@string/widget_voice"
+                    android:src="@drawable/ic_mic"
+                    android:tint="@color/white" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:text="@string/widget_voice"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <FrameLayout
                 android:id="@+id/main_overflow"
-                android:layout_width="36dp"
-                android:layout_height="34dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginLeft="8dp"
-                android:background="@drawable/chip_bg"
-                android:gravity="center"
-                android:text="⋮"
-                android:textColor="?attr/campTextPrimary"
-                android:textSize="20sp" />
+                android:background="@drawable/icon_circle_bg"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/menu_more"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_more_vert"
+                    android:tint="?attr/campTextPrimary" />
+            </FrameLayout>
         </LinearLayout>
 
+        <!-- App 内语音内联提示/结果区, 无弹窗 -->
         <TextView
             android:id="@+id/voice_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:background="@drawable/event_card_bg"
-            android:lineSpacingExtra="2dp"
+            android:lineSpacingExtra="3dp"
             android:padding="14dp"
             android:textColor="?attr/campTextPrimary"
             android:textSize="13sp"
             android:visibility="gone" />
 
+        <!-- 月历卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
             android:background="@drawable/card_bg"
+            android:elevation="6dp"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:paddingLeft="14dp"
+            android:paddingTop="16dp"
+            android:paddingRight="14dp"
+            android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -99,46 +142,60 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/cal_month"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="?attr/campTextPrimary"
+                        android:textSize="24sp" />
+
+                    <TextView
+                        android:id="@+id/cal_year"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.18"
+                        android:textColor="?attr/campTextSecondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageView
                     android:id="@+id/cal_prev"
                     android:layout_width="34dp"
                     android:layout_height="34dp"
-                    android:background="@drawable/chip_bg"
-                    android:gravity="center"
-                    android:text="‹"
-                    android:textColor="?attr/campTextPrimary"
-                    android:textSize="20sp" />
+                    android:background="@drawable/icon_circle_bg"
+                    android:contentDescription="@string/menu_prev_month"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_chevron_left"
+                    android:tint="?attr/campTextPrimary" />
 
-                <TextView
-                    android:id="@+id/cal_month"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:textColor="?attr/campTextPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
+                <ImageView
                     android:id="@+id/cal_next"
                     android:layout_width="34dp"
                     android:layout_height="34dp"
-                    android:background="@drawable/chip_bg"
-                    android:gravity="center"
-                    android:text="›"
-                    android:textColor="?attr/campTextPrimary"
-                    android:textSize="20sp" />
+                    android:layout_marginLeft="6dp"
+                    android:background="@drawable/icon_circle_bg"
+                    android:contentDescription="@string/menu_next_month"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="?attr/campTextPrimary" />
 
                 <TextView
                     android:id="@+id/cal_today"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="34dp"
                     android:layout_marginLeft="8dp"
-                    android:background="@drawable/chip_bg"
-                    android:paddingLeft="10dp"
-                    android:paddingTop="6dp"
-                    android:paddingRight="10dp"
-                    android:paddingBottom="6dp"
+                    android:background="@drawable/accent_tint_bg"
+                    android:gravity="center"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
                     android:text="@string/main_cal_today"
                     android:textColor="?attr/campAccent"
                     android:textSize="12sp"
@@ -149,32 +206,61 @@
                 android:id="@+id/calendar_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp" />
+                android:layout_marginTop="10dp" />
         </LinearLayout>
 
+        <!-- 选中日期标题 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="22dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/day_title"
+                android:id="@+id/day_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:textColor="?attr/campAccent"
+                android:textSize="36sp" />
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
                 android:layout_weight="1"
-                android:textColor="?attr/campTextPrimary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/day_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/campTextPrimary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/day_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="?attr/campTextSecondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/day_holiday"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
+                android:background="@drawable/accent_tint_bg"
+                android:paddingLeft="12dp"
+                android:paddingTop="6dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="6dp"
                 android:textColor="?attr/campAccent"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -183,7 +269,10 @@
             android:id="@+id/day_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/event_card_bg"
+            android:gravity="center"
+            android:padding="22dp"
             android:text="@string/main_day_empty"
             android:textColor="?attr/campTextSecondary"
             android:textSize="13sp" />
@@ -192,7 +281,7 @@
             android:id="@+id/events_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
             android:orientation="vertical" />
     </LinearLayout>
 </ScrollView>

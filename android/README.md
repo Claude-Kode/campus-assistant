@@ -19,8 +19,11 @@
 - App 内日历 (主页 `MainActivity`, 已重新设计):
   - 自定义 `CalendarView` 月历: 周一开始的 7x6 网格, 周末和节日用强调色, 节日名显示在日期格子里, 有日程的日期下方显示圆点 (最多 3 个), 今天为实心圆, 选中日期有高亮底
   - 月份切换 `‹` / `›` 和 `Today` 按钮; 点某天在下方显示该日节日标签和日程卡片, 点卡片进入编辑面板
-  - 顶部显示同步状态 (绿色 `Synced HH:mm · host`, 离线灰色, 待同步琥珀色); 右上角只保留两个小按钮: 橙色 `Voice` 和 `⋮` 溢出菜单
-  - `⋮` 菜单包含 `Sync` / `Switch to Light`|`Switch to Dark` / `Widget Days: N` / `Add Widget`, 操作按钮全部收纳, 不再占大块区域
+  - 视觉重做 (深/浅两套): 屏幕和卡片使用柔和渐变 + 阴影; 顶部为橙色日历徽标 + `Camp Calendar` + 状态行 (`● Synced HH:mm`, 绿点/琥珀点/灰点), 右上角只保留带麦克风图标的橙色渐变 `Voice` 胶囊和圆形 `⋮` 按钮
+  - 月历卡片: 左上大号月份 + 字距拉开的年份, 圆形图标箭头和带底色的 `Today`; 选中日期为实心强调色圆角块 (深色文字), 今天为强调色描边圆环, 周末/节日用强调色, 节日小字与日程圆点在选中格内自动反色
+  - 选中日期区: 左侧大号日期数字 (`27`) + 星期/月份两行, 右侧节日胶囊标签; 下方日程为渐变圆角卡片 (强调色竖条 + 时间/标题/地点 + 右侧箭头), 空日期显示同款空状态卡片
+  - `⋮` 菜单是自定义 `PopupWindow` (`popup_menu.xml`): 圆角卡片 + 强调色矢量图标 + 分隔线, 包含 `Sync` / `Switch to Light`|`Switch to Dark` / `Widget Days: N` / `Add Widget`, 不再使用系统默认灰色菜单
+  - `Widget Days` 弹窗: 顶部 `7 days` / `14 days` 分段选择 (选中项高亮, 随滚轮联动) + 圆角卡片内的 `NumberPicker` 滚轮
   - App 内语音: 按住橙色 `Voice` 说话 (按钮变淡, 顶部出现内联提示条 `Listening... release Voice to send`), 松开即上传; 识别/思考时提示条显示 `Recognizing and thinking...`, 完成后同一条内联区域显示 `You said: ...` 和 AI 回复, 点提示条可收起; 没有任何语音弹窗, 也不会跳转
   - 内置节日表 `res/raw/holidays.json`: `fixed` 为每年固定公历节日 (`MM-DD`), `dates` 为逐年农历节日/清明/冬至/母亲节/父亲节 (`YYYY-MM-DD`, 当前覆盖 2026-2029), 由 `Holidays.java` 读取, 离线可用; 后续年份直接往 JSON 里增补即可
   - App 拉取 `/api/state?days=60` (服务端上限 60 天), 主页日历圆点和日程卡片使用完整 60 天缓存; 小组件读取同一份缓存但只渲染前 `Api.widgetDays()` 天 (7-14)
@@ -67,7 +70,7 @@ adb shell pm grant com.camp.calendar android.permission.RECORD_AUDIO
 
 - 按日期分组可滚动小组件已完成并通过 ADB 截图确认; 单击条目正确打开编辑面板
 - 已改为英文界面 `Camp Calendar`, 默认深色 (石墨灰 + 暖琥珀), 小组件与主页均可一键切换浅色并持久化
-- App 主页已重做为月历 + 当日日程卡片 + 顶部状态栏, 右上角只留小号 `Voice` 和 `⋮` 菜单; 编辑面板同步重新设计
+- App 主页已重做为月历 + 当日日程卡片 + 顶部状态栏, 右上角只留小号 `Voice` 和 `⋮` 菜单, 采用渐变背景/卡片、品牌徽标、图标化的自定义弹出菜单和重绘的月历日期格; 深/浅主题均已在真机截图确认
 - 语音已去掉悬浮弹窗: 小组件为 `Voice` -> `Send` 原地静默录音 (前台 `VoiceService`), App 内为按住 `Voice` 松开发送 + 内联结果条, 均已真机验证
 - 节日表已内置: 月历格子显示节日名, 选中日期显示节日标签, 小组件固定显示最近 N 天 (默认 7, 可设 7-14, 空日期也保留日期行并显示 `No events`) 并在日期标题行显示异色节日小字; 深/浅主题和 Widget Days 滚轮弹窗均已在真机截图确认
 - 旧的 KashCal / Syncthing-Fork / Notes Widget 已从手机卸载; 电脑端 Radicale / CalDAV / ICS feed / PWA / PWA 静态文件 / sync-loop 启动项与数据目录已删除

@@ -10,15 +10,17 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
-import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
-import android.widget.PopupMenu;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,7 +29,6 @@ import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,17 +45,16 @@ public class MainActivity extends Activity {
         String meta = "";
     }
 
-    private static final int MENU_SYNC = 1;
-    private static final int MENU_THEME = 2;
-    private static final int MENU_DAYS = 3;
-    private static final int MENU_WIDGET = 4;
     private static final int MIN_VOICE_MS = 250;
 
     private TextView serverInfo;
-    private TextView voiceButton;
+    private View voiceButton;
     private TextView voicePanel;
     private TextView monthLabel;
+    private TextView yearLabel;
+    private TextView dayNum;
     private TextView dayTitle;
+    private TextView daySub;
     private TextView dayHoliday;
     private TextView dayEmpty;
     private CalendarView calendarView;
@@ -81,7 +81,10 @@ public class MainActivity extends Activity {
         voiceButton = findViewById(R.id.main_voice);
         voicePanel = findViewById(R.id.voice_panel);
         monthLabel = findViewById(R.id.cal_month);
+        yearLabel = findViewById(R.id.cal_year);
+        dayNum = findViewById(R.id.day_num);
         dayTitle = findViewById(R.id.day_title);
+        daySub = findViewById(R.id.day_sub);
         dayHoliday = findViewById(R.id.day_holiday);
         dayEmpty = findViewById(R.id.day_empty);
         calendarView = findViewById(R.id.calendar_view);
@@ -149,35 +152,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    private float dp() {
+        return getResources().getDisplayMetrics().density;
+    }
+
+    private void toggleTheme() {
+        Theme.toggle(getApplicationContext());
+        CampWidgetProvider.updateAll(getApplicationContext());
+        recreate();
+    }
+
     private void showOverflowMenu(View anchor) {
-        PopupMenu popup = new PopupMenu(this, anchor);
-        Menu menu = popup.getMenu();
-        menu.add(Menu.NONE, MENU_SYNC, 0, R.string.main_sync);
-        menu.add(Menu.NONE, MENU_THEME, 1,
-                Theme.isLight(this) ? R.string.menu_dark_mode : R.string.menu_light_mode);
-        menu.add(Menu.NONE, MENU_DAYS, 2, getString(R.string.main_widget_days, Api.widgetDays(this)));
-        menu.add(Menu.NONE, MENU_WIDGET, 3, R.string.main_add_widget);
-        popup.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case MENU_SYNC:
-                    syncNow();
-                    return true;
-                case MENU_THEME:
-                    Theme.toggle(getApplicationContext());
-                    CampWidgetProvider.updateAll(getApplicationContext());
-                    recreate();
-                    return true;
-                case MENU_DAYS:
-                    showWidgetDaysDialog();
-                    return true;
-                case MENU_WIDGET:
-                    requestPinWidget();
-                    return true;
-                default:
-                    return false;
-            }
+        View content = LayoutInflater.from(this).inflate(R.layout.popup_menu, null);
+        TextView themeLabel = content.findViewById(R.id.menu_theme_label);
+        TextView daysLabel = content.findViewById(R.id.menu_days_label);
+        themeLabel.setText(Theme.isLight(this) ? R.string.menu_dark_mode : R.string.menu_light_mode);
+        daysLabel.setText(getString(R.string.main_widget_days, Api.widgetDays(this)));
+        final int width = (int) (232 * dp());
+        final PopupWindow popup = new PopupWindow(
+                content, width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setOutsideTouchable(true);
+        popup.setElevation(12 * dp());
+        content.findViewById(R.id.menu_sync).setOnClickListener(v -> {
+            popup.dismiss();
+            syncNow();
         });
-        popup.show();
+        content.findViewById(R.id.menu_theme).setOnClickListener(v -> {
+            popup.dismiss();
+            toggleTheme();
+        });
+        content.findViewById(R.id.menu_days).setOnClickListener(v -> {
+            popup.dismiss();
+            showWidgetDaysDialog();
+        });
+        content.findViewById(R.id.menu_widget).setOnClickListener(v -> {
+            popup.dismiss();
+            requestPinWidget();
+        });
+        popup.showAsDropDown(anchor, -(width - anchor.getWidth()), (int) (6 * dp()));
     }
 
     private void showWidgetDaysDialog() {
@@ -195,11 +208,20 @@ public class MainActivity extends Activity {
         picker.setMinValue(min);
         picker.setMaxValue(max);
         picker.setDisplayedValues(labels);
-        picker.setValue(Api.widgetDays(this));
+        final int initialDays = Api.widgetDays(this);
+        picker.setValue(initialDays);
         picker.setWrapSelectorWheel(false);
         picker.setDescendantFocusability(NumberPicker.FOCUS_BLOCK_DESCENDANTS);
-        dialog.findViewById(R.id.preset_7).setOnClickListener(v -> picker.setValue(7));
-        dialog.findViewById(R.id.preset_14).setOnClickListener(v -> picker.setValue(14));
+        final TextView preset7 = dialog.findViewById(R.id.preset_7);
+        final TextView preset14 = dialog.findViewById(R.id.preset_14);
+        preset7.setBackgroundResource(initialDays == 7 ? R.drawable.accent_tint_bg : 0);
+        preset14.setBackgroundResource(initialDays == 14 ? R.drawable.accent_tint_bg : 0);
+        picker.setOnValueChangedListener((p, oldVal, newVal) -> {
+            preset7.setBackgroundResource(newVal == 7 ? R.drawable.accent_tint_bg : 0);
+            preset14.setBackgroundResource(newVal == 14 ? R.drawable.accent_tint_bg : 0);
+        });
+        preset7.setOnClickListener(v -> picker.setValue(7));
+        preset14.setOnClickListener(v -> picker.setValue(14));
         dialog.findViewById(R.id.dialog_cancel).setOnClickListener(v -> dialog.dismiss());
         dialog.findViewById(R.id.dialog_save).setOnClickListener(v -> {
             int days = picker.getValue();
@@ -214,7 +236,7 @@ public class MainActivity extends Activity {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int width = (int) (320 * getResources().getDisplayMetrics().density);
+            int width = (int) (320 * dp());
             window.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT);
         }
     }
@@ -315,24 +337,29 @@ public class MainActivity extends Activity {
     }
 
     private void renderStatus() {
-        String host = Api.serverUrl(this).replaceFirst("^https?://", "");
         String syncAt = Api.prefs(this).getString(Api.KEY_SYNC, "");
         int pending = Api.pendingCount(this);
+        String text;
+        int dotColor;
         if (pending > 0) {
-            serverInfo.setText(getString(R.string.main_status_pending, pending, host));
-            serverInfo.setTextColor(themeColor(R.attr.campAccent));
+            text = getString(R.string.widget_pending, pending);
+            dotColor = themeColor(R.attr.campAccent);
         } else if (syncAt.isEmpty()) {
-            serverInfo.setText(getString(R.string.main_status_offline, host));
-            serverInfo.setTextColor(themeColor(R.attr.campTextSecondary));
+            text = getString(R.string.widget_status_offline);
+            dotColor = themeColor(R.attr.campTextSecondary);
         } else {
-            serverInfo.setText(getString(R.string.main_status_synced, syncAt, host));
-            serverInfo.setTextColor(themeColor(R.attr.campOkText));
+            text = getString(R.string.widget_status_synced, syncAt);
+            dotColor = themeColor(R.attr.campOkText);
         }
+        SpannableString line = new SpannableString("●  " + text);
+        line.setSpan(new ForegroundColorSpan(dotColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        serverInfo.setText(line);
+        serverInfo.setTextColor(themeColor(R.attr.campTextSecondary));
     }
 
     private void renderCalendar() {
-        monthLabel.setText(currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-                + " " + currentMonth.getYear());
+        monthLabel.setText(currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+        yearLabel.setText(String.valueOf(currentMonth.getYear()));
         Map<String, Integer> counts = new HashMap<>();
         for (Map.Entry<String, List<Event>> entry : eventsByDate.entrySet()) {
             counts.put(entry.getKey(), entry.getValue().size());
@@ -341,8 +368,10 @@ public class MainActivity extends Activity {
     }
 
     private void renderDay() {
-        dayTitle.setText(selectedDate.format(
-                DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.ENGLISH)));
+        dayNum.setText(String.valueOf(selectedDate.getDayOfMonth()));
+        dayTitle.setText(selectedDate.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+        daySub.setText(selectedDate.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+                + " " + selectedDate.getYear());
         String holiday = Holidays.nameOf(this, selectedDate);
         if (holiday.isEmpty()) {
             dayHoliday.setVisibility(View.GONE);

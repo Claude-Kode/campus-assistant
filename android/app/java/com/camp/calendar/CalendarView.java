@@ -16,14 +16,14 @@ import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
 
-/** 月历视图: 7 列 x 6 行, 显示节日小字, 事件圆点, 今天与选中日期. */
+/** 月历视图: 7 列 x 6 行, 选中日期为实心强调色块, 今天为描边圆环, 节日小字 + 日程圆点. */
 public class CalendarView extends View {
     public interface OnDateSelectedListener {
         void onDateSelected(LocalDate date);
     }
 
     private static final int ROWS = 6;
-    private static final String[] WEEKDAYS = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+    private static final String[] WEEKDAYS = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
@@ -53,7 +53,7 @@ public class CalendarView extends View {
         super(context, attrs);
         dp = getResources().getDisplayMetrics().density;
         headerH = 26 * dp;
-        cellH = 62 * dp;
+        cellH = 58 * dp;
         paint.setTextAlign(Paint.Align.CENTER);
     }
 
@@ -107,15 +107,18 @@ public class CalendarView extends View {
         }
         float colW = width / 7f;
 
-        // 星期表头 (周一开始)
+        // 星期表头 (周一开始, 字距拉开)
+        paint.setStyle(Paint.Style.FILL);
         paint.setTypeface(tfMedium);
-        paint.setTextSize(11 * dp);
+        paint.setTextSize(10 * dp);
+        paint.setLetterSpacing(0.08f);
         for (int c = 0; c < 7; c++) {
             paint.setColor(c >= 5 ? accent : textSecondary);
             float cx = colW * c + colW / 2f;
             float baseline = headerH / 2f - (paint.ascent() + paint.descent()) / 2f;
             canvas.drawText(WEEKDAYS[c], cx, baseline, paint);
         }
+        paint.setLetterSpacing(0f);
 
         LocalDate first = month.atDay(1);
         int offset = first.getDayOfWeek().getValue() - 1;
@@ -135,25 +138,30 @@ public class CalendarView extends View {
             boolean isSelected = date.equals(selected);
 
             if (isSelected) {
-                rect.set(colW * col + 4 * dp, rowTop + 3 * dp,
-                        colW * (col + 1) - 4 * dp, rowTop + cellH - 3 * dp);
-                paint.setColor(withAlpha(accent, light ? 0x28 : 0x30));
-                canvas.drawRoundRect(rect, 14 * dp, 14 * dp, paint);
-            }
-
-            if (isToday) {
+                rect.set(colW * col + 4 * dp, rowTop + 2 * dp,
+                        colW * (col + 1) - 4 * dp, rowTop + cellH - 2 * dp);
+                paint.setStyle(Paint.Style.FILL);
                 paint.setColor(accent);
-                canvas.drawCircle(cx, numberCy, 14.5f * dp, paint);
+                canvas.drawRoundRect(rect, 14 * dp, 14 * dp, paint);
+            } else if (isToday) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1.5f * dp);
+                paint.setColor(accent);
+                canvas.drawCircle(cx, numberCy, 14f * dp, paint);
+                paint.setStyle(Paint.Style.FILL);
             }
 
             // 日期数字
-            paint.setTypeface(isToday ? tfBold : tfMedium);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface((isSelected || isToday) ? tfBold : tfMedium);
             paint.setTextSize(15 * dp);
             int numberColor;
-            if (isToday) {
+            if (isSelected) {
                 numberColor = onAccent;
+            } else if (isToday) {
+                numberColor = accent;
             } else if (!inMonth) {
-                numberColor = withAlpha(textSecondary, 0x88);
+                numberColor = withAlpha(textSecondary, 0x66);
             } else if (col >= 5) {
                 numberColor = accent;
             } else {
@@ -168,19 +176,35 @@ public class CalendarView extends View {
             String holiday = Holidays.nameOf(getContext(), date);
             if (!holiday.isEmpty()) {
                 paint.setTypeface(tfMedium);
-                paint.setTextSize(9.5f * dp);
-                paint.setColor(inMonth ? accent : withAlpha(textSecondary, 0x99));
-                canvas.drawText(holiday, cx, rowTop + 43 * dp, paint);
+                paint.setTextSize(9 * dp);
+                int holidayColor;
+                if (isSelected) {
+                    holidayColor = withAlpha(onAccent, 0xE6);
+                } else if (inMonth) {
+                    holidayColor = accent;
+                } else {
+                    holidayColor = withAlpha(textSecondary, 0x80);
+                }
+                paint.setColor(holidayColor);
+                canvas.drawText(holiday, cx, rowTop + 42 * dp, paint);
             }
 
-            // 事件圆点
+            // 日程圆点
             int count = eventCounts.getOrDefault(date.toString(), 0);
             if (count > 0) {
                 int dots = Math.min(count, 3);
                 float gap = 5.5f * dp;
                 float startX = cx - gap * (dots - 1) / 2f;
-                float dotY = rowTop + 54 * dp;
-                paint.setColor(withAlpha(accent, inMonth ? 0xCC : 0x55));
+                float dotY = rowTop + 51.5f * dp;
+                int dotColor;
+                if (isSelected) {
+                    dotColor = withAlpha(onAccent, 0xCC);
+                } else if (inMonth) {
+                    dotColor = withAlpha(accent, 0xCC);
+                } else {
+                    dotColor = withAlpha(textSecondary, 0x66);
+                }
+                paint.setColor(dotColor);
                 for (int k = 0; k < dots; k++) {
                     canvas.drawCircle(startX + gap * k, dotY, 1.7f * dp, paint);
                 }

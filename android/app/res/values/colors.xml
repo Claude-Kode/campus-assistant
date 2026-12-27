@@ -24,6 +24,14 @@
     <color name="dark_divider">#2A303A</color>
     <color name="dark_pill_bg">#222730</color>
     <color name="dark_ok">#4ADE80</color>
+    <color name="dark_screen_top">#12161D</color>
+    <color name="dark_screen_bottom">#0A0C10</color>
+    <color name="dark_card_top">#1B2029</color>
+    <color name="dark_card_bottom">#141821</color>
+    <color name="dark_event_top">#202630</color>
+    <color name="dark_event_bottom">#171B23</color>
+    <color name="dark_accent_tint">#33FFB454</color>
+    <color name="dark_popup_bg">#1D222C</color>
 
     <!-- 浅色主题 -->
     <color name="light_screen_bg">#EAF1F4</color>
@@ -43,6 +51,14 @@
     <color name="light_divider">#DCE6EE</color>
     <color name="light_pill_bg">#EDF3F7</color>
     <color name="light_ok">#059669</color>
+    <color name="light_screen_top">#F5F9FC</color>
+    <color name="light_screen_bottom">#E8EFF5</color>
+    <color name="light_card_top">#FFFFFF</color>
+    <color name="light_card_bottom">#F8FBFD</color>
+    <color name="light_event_top">#FFFFFF</color>
+    <color name="light_event_bottom">#F4F8FB</color>
+    <color name="light_accent_tint">#1FD9480F</color>
+    <color name="light_popup_bg">#FFFFFF</color>
 
     <!-- 小组件深色 -->
     <color name="widget_bg">#171A20</color>

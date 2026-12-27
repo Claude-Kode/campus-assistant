@@ -17,4 +17,12 @@
     <attr name="campAccent" format="color" />
     <attr name="campOkText" format="color" />
     <attr name="campPillBg" format="color" />
+    <attr name="campScreenTop" format="color" />
+    <attr name="campScreenBottom" format="color" />
+    <attr name="campCardTop" format="color" />
+    <attr name="campCardBottom" format="color" />
+    <attr name="campEventTop" format="color" />
+    <attr name="campEventBottom" format="color" />
+    <attr name="campAccentTint" format="color" />
+    <attr name="campPopupBg" format="color" />
 </resources>
