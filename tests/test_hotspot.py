@@ -187,6 +187,68 @@ class HotspotTests(unittest.TestCase):
                     httpd.server_close()
                     thread.join(timeout=3)
 
+    def test_create_event_api(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cal_path = Path(tmp) / "calendar.json"
+            cal_path.write_text(
+                json.dumps({"version": 1, "semester_start": "2026-08-31", "events": []}),
+                encoding="utf-8",
+            )
+            stop_event = threading.Event()
+            with patch.object(server.agenda, "PATH", cal_path):
+                httpd = server.HotspotServer(("127.0.0.1", 0), server.HotspotHandler, stop_event)
+                thread = threading.Thread(
+                    target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+                )
+                thread.start()
+                try:
+                    port = httpd.server_address[1]
+                    body = json.dumps(
+                        {
+                            "title": "图书馆自习",
+                            "date": "2026-12-30",
+                            "time": "14:00-15:30",
+                            "place": "图书馆",
+                            "note": "带书",
+                        }
+                    ).encode("utf-8")
+                    req = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/api/events",
+                        data=body,
+                        method="POST",
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with urllib.request.urlopen(req, timeout=5) as resp:
+                        payload = json.loads(resp.read().decode("utf-8"))
+                    self.assertTrue(payload["ok"])
+                    event = payload["event"]
+                    self.assertEqual(event["title"], "图书馆自习")
+                    self.assertEqual(event["date"], "2026-12-30")
+                    self.assertEqual(event["start"], "14:00")
+                    self.assertEqual(event["end"], "15:30")
+                    self.assertEqual(event["place"], "图书馆")
+                    saved = json.loads(cal_path.read_text(encoding="utf-8"))
+                    self.assertEqual(len(saved["events"]), 1)
+                    self.assertEqual(saved["events"][0]["id"], event["id"])
+
+                    bad = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/api/events",
+                        data=json.dumps({"title": "", "date": "2026-12-30", "time": "14:00"}).encode("utf-8"),
+                        method="POST",
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with self.assertRaises(urllib.error.HTTPError) as err:
+                        urllib.request.urlopen(bad, timeout=5)
+                    self.assertEqual(err.exception.code, 400)
+                finally:
+                    stop_event.set()
+                    httpd.shutdown()
+                    httpd.server_close()
+                    thread.join(timeout=3)
+
     def test_sse_sends_hello(self) -> None:
         stop_event = threading.Event()
         httpd = server.HotspotServer(("127.0.0.1", 0), server.HotspotHandler, stop_event)

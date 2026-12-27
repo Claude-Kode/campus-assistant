@@ -210,6 +210,11 @@ final class Api {
         return request(context, "POST", "/api/events/" + id, patch);
     }
 
+    /** 新建一次性日程 (title/date/time/place/note). */
+    static JSONObject createEvent(Context context, JSONObject body) throws Exception {
+        return request(context, "POST", "/api/events", body);
+    }
+
     static JSONObject deleteEvent(Context context, int id) throws Exception {
         return request(context, "DELETE", "/api/events/" + id, null);
     }

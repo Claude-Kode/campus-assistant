@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Camp Calendar</string>
     <string name="edit_title">Edit Event</string>
+    <string name="edit_title_new">New Event</string>
+    <string name="edit_added">Added</string>
     <string name="widget_title">Camp Calendar</string>
     <string name="widget_refresh">Sync</string>
     <string name="widget_voice">Voice</string>
@@ -68,6 +70,11 @@
     <string name="widget_days_preset_14">14 days</string>
     <string name="widget_days_saved">Widget now shows %1$d days</string>
     <string name="main_day_empty">No events on this day</string>
+    <string name="timeline_title">Time Management</string>
+    <string name="timeline_empty">No events on this day\nTap + to add one</string>
+    <string name="timeline_hint">Swipe up for Time Management</string>
+    <string name="timeline_add_desc">Add event</string>
+    <string name="timeline_collapse_desc">Back to calendar</string>
     <string name="main_untitled">(Untitled)</string>
     <string name="main_toast_synced">Synced</string>
     <string name="main_toast_offline">Offline, %1$d pending</string>

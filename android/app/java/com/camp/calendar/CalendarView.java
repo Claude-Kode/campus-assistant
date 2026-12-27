@@ -22,6 +22,11 @@ public class CalendarView extends View {
         void onDateSelected(LocalDate date);
     }
 
+    public interface OnMonthSwipeListener {
+        /** direction: +1 左滑切到下个月, -1 右滑切到上个月. */
+        void onMonthSwipe(int direction);
+    }
+
     private static final int ROWS = 6;
     private static final String[] WEEKDAYS = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
 
@@ -39,11 +44,15 @@ public class CalendarView extends View {
     private Map<String, Integer> eventCounts = new HashMap<>();
     private boolean light;
     private OnDateSelectedListener listener;
+    private OnMonthSwipeListener swipeListener;
 
     private int textPrimary;
     private int textSecondary;
     private int accent;
     private int onAccent;
+    private float downX;
+    private float downY;
+    private boolean moved;
 
     public CalendarView(Context context) {
         this(context, null);
@@ -59,6 +68,10 @@ public class CalendarView extends View {
 
     void setOnDateSelectedListener(OnDateSelectedListener listener) {
         this.listener = listener;
+    }
+
+    void setOnMonthSwipeListener(OnMonthSwipeListener listener) {
+        this.swipeListener = listener;
     }
 
     void setData(YearMonth month, LocalDate today, LocalDate selected,
@@ -214,9 +227,35 @@ public class CalendarView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_UP) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = event.getX();
+            downY = event.getY();
+            moved = false;
+            return true;
+        }
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (Math.abs(event.getX() - downX) > 12 * dp || Math.abs(event.getY() - downY) > 12 * dp) {
+                moved = true;
+            }
+            return true;
+        }
+        if (action == MotionEvent.ACTION_UP) {
             float x = event.getX();
             float y = event.getY();
+            float dx = x - downX;
+            float dy = y - downY;
+            float threshold = 44 * dp;
+            if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                performClick();
+                if (swipeListener != null) {
+                    swipeListener.onMonthSwipe(dx < 0 ? 1 : -1);
+                }
+                return true;
+            }
+            if (moved) {
+                return true;
+            }
             int width = getWidth();
             if (width > 0 && y >= headerH && y < headerH + ROWS * cellH) {
                 float colW = width / 7f;
@@ -232,7 +271,7 @@ public class CalendarView extends View {
                 return true;
             }
         }
-        return event.getAction() == MotionEvent.ACTION_DOWN || super.onTouchEvent(event);
+        return super.onTouchEvent(event);
     }
 
     @Override

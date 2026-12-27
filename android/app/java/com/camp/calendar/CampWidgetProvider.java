@@ -21,6 +21,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_TOGGLE_THEME = "com.camp.calendar.ACTION_TOGGLE_THEME";
     public static final String ACTION_VOICE = "com.camp.calendar.ACTION_VOICE";
     public static final String EXTRA_EVENT_ID = "event_id";
+    public static final String EXTRA_EVENT_DATE = "event_date";
 
 
     @Override

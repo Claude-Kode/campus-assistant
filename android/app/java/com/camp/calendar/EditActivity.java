@@ -11,6 +11,10 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 public class EditActivity extends Activity {
     private EditText editTitle;
     private EditText editTime;
@@ -20,6 +24,8 @@ public class EditActivity extends Activity {
     private TextView btnDelete;
     private TextView btnCancel;
     private int eventId;
+    private boolean creating;
+    private String createDate = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,6 +41,7 @@ public class EditActivity extends Activity {
         }
 
         eventId = getIntent().getIntExtra(CampWidgetProvider.EXTRA_EVENT_ID, -1);
+        creating = eventId < 0;
         editTitle = findViewById(R.id.edit_title);
         editTime = findViewById(R.id.edit_time);
         editPlace = findViewById(R.id.edit_place);
@@ -43,23 +50,39 @@ public class EditActivity extends Activity {
         btnDelete = findViewById(R.id.btn_delete);
         btnCancel = findViewById(R.id.btn_cancel);
 
-        JSONObject event = Api.findEvent(this, eventId);
-        if (event == null) {
-            Toast.makeText(this, R.string.edit_event_missing, Toast.LENGTH_SHORT).show();
-            finish();
-            return;
-        }
+        btnCancel.setOnClickListener(v -> finish());
+        btnSave.setOnClickListener(v -> saveEvent());
+        btnDelete.setOnClickListener(v -> deleteEvent());
+        findViewById(R.id.btn_close).setOnClickListener(v -> finish());
 
-        String start = event.optString("start", "");
-        String end = event.optString("end", "");
-        String timeText = start;
-        if (!start.isEmpty() && !end.isEmpty()) {
-            timeText = start + "-" + end;
+        if (creating) {
+            createDate = getIntent().getStringExtra(CampWidgetProvider.EXTRA_EVENT_DATE);
+            if (createDate == null || createDate.isEmpty()) {
+                createDate = LocalDate.now().toString();
+            }
+            ((TextView) findViewById(R.id.edit_heading)).setText(R.string.edit_title_new);
+            btnDelete.setVisibility(View.GONE);
+            TextView dateInfo = findViewById(R.id.edit_date_info);
+            dateInfo.setVisibility(View.VISIBLE);
+            dateInfo.setText(formatCreateDate(createDate));
+        } else {
+            JSONObject event = Api.findEvent(this, eventId);
+            if (event == null) {
+                Toast.makeText(this, R.string.edit_event_missing, Toast.LENGTH_SHORT).show();
+                finish();
+                return;
+            }
+            String start = event.optString("start", "");
+            String end = event.optString("end", "");
+            String timeText = start;
+            if (!start.isEmpty() && !end.isEmpty()) {
+                timeText = start + "-" + end;
+            }
+            editTitle.setText(event.optString("title", ""));
+            editTime.setText(timeText);
+            editPlace.setText(event.optString("place", ""));
+            editNote.setText(event.optString("note", ""));
         }
-        editTitle.setText(event.optString("title", ""));
-        editTime.setText(timeText);
-        editPlace.setText(event.optString("place", ""));
-        editNote.setText(event.optString("note", ""));
 
         editTitle.requestFocus();
         editTitle.setSelection(editTitle.getText().length());
@@ -69,11 +92,15 @@ public class EditActivity extends Activity {
                 imm.showSoftInput(editTitle, InputMethodManager.SHOW_IMPLICIT);
             }
         }, 200);
+    }
 
-        btnCancel.setOnClickListener(v -> finish());
-        btnSave.setOnClickListener(v -> saveEvent());
-        btnDelete.setOnClickListener(v -> deleteEvent());
-        findViewById(R.id.btn_close).setOnClickListener(v -> finish());
+    private static String formatCreateDate(String isoDate) {
+        try {
+            LocalDate d = LocalDate.parse(isoDate);
+            return d.format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", Locale.ENGLISH));
+        } catch (Exception e) {
+            return isoDate;
+        }
     }
 
     private void setBusy(boolean busy) {
@@ -95,6 +122,46 @@ public class EditActivity extends Activity {
         }
         if (time.isEmpty()) {
             Toast.makeText(this, R.string.toast_time_required, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (creating) {
+            final JSONObject body = new JSONObject();
+            try {
+                body.put("title", title);
+                body.put("date", createDate);
+                body.put("time", time);
+                body.put("place", place);
+                body.put("note", note);
+            } catch (Exception e) {
+                Toast.makeText(this, R.string.toast_bad_params, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            setBusy(true);
+            new Thread(() -> {
+                String error = null;
+                try {
+                    Api.resolveBase(getApplicationContext());
+                    Api.createEvent(getApplicationContext(), body);
+                    try {
+                        Api.sync(getApplicationContext());
+                    } catch (Exception ignored) {
+                    }
+                } catch (Exception e) {
+                    error = e.getMessage();
+                }
+                CampWidgetProvider.updateAll(getApplicationContext());
+                final String errorText = error;
+                runOnUiThread(() -> {
+                    if (errorText != null) {
+                        setBusy(false);
+                        Toast.makeText(this, getString(R.string.toast_save_failed, errorText),
+                                Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, R.string.edit_added, Toast.LENGTH_SHORT).show();
+                        finish();
+                    }
+                });
+            }, "camp-create").start();
             return;
         }
         final JSONObject patch = new JSONObject();
@@ -136,6 +203,9 @@ public class EditActivity extends Activity {
     }
 
     private void deleteEvent() {
+        if (creating) {
+            return;
+        }
         setBusy(true);
         new Thread(() -> {
             String error = null;

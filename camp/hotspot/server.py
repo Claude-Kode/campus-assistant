@@ -3,6 +3,7 @@
   GET  /api/state?days=30     日程快照
   GET  /api/stream            SSE 推送, calendar.json 一变就通知手机
   GET  /health                健康检查
+  POST /api/events            新建一条一次性日程 (App 的 + 按钮)
   POST / PATCH /api/events/{id}  更新日程
   DELETE /api/events/{id}     删除日程
   POST /api/agent/chat        JSON {"text": ...} -> DeepSeek Agent 直接增删改日程
@@ -102,6 +103,43 @@ def update_event(event_id: int, payload: dict) -> tuple[dict, list[str]]:
             return event, []
         _save_data(data)
         return event, changed
+
+
+def create_event(payload: dict) -> dict:
+    """新建一条一次性日程 (标题, 日期, 时间必填; 地点/备注可选)."""
+    if not isinstance(payload, dict):
+        raise EventOpError(400, "body must be a JSON object")
+    title = str(payload.get("title") or "").strip()
+    if not title:
+        raise EventOpError(400, "title cannot be empty")
+    date_text = str(payload.get("date") or "").strip()
+    try:
+        datetime.strptime(date_text, "%Y-%m-%d")
+    except ValueError:
+        raise EventOpError(400, "date format should be YYYY-MM-DD")
+    time_text = payload.get("time")
+    if time_text is not None and str(time_text).strip():
+        start, end = agenda.parse_time(str(time_text))
+    else:
+        start = str(payload.get("start") or "").strip()
+        end = str(payload.get("end") or "").strip() or None
+    if not start:
+        raise EventOpError(400, "time cannot be empty")
+    with _DATA_LOCK:
+        data = agenda.load()
+        event = agenda.add_event(
+            data,
+            title=title,
+            kind="event",
+            date=date_text,
+            start=start,
+            end=end,
+            place=str(payload.get("place") or "").strip(),
+            note=str(payload.get("note") or "").strip(),
+            source="manual",
+        )
+        _save_data(data)
+        return event
 
 
 def delete_event(event_id: int) -> dict:
@@ -361,6 +399,18 @@ class HotspotHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             self._send_json({"ok": False, "error": str(exc)}, 500)
 
+    def _handle_create(self) -> None:
+        try:
+            payload = self._read_json()
+            event = create_event(payload)
+            self._send_json(
+                {"ok": True, "event": event, "version": state_version()}
+            )
+        except EventOpError as exc:
+            self._send_json({"ok": False, "error": exc.message}, exc.status)
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 500)
+
     def _handle_agent_voice(self) -> None:
         from camp.hotspot import agent
 
@@ -397,6 +447,9 @@ class HotspotHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/agent/chat":
             self._handle_agent_chat()
+            return
+        if path == "/api/events":
+            self._handle_create()
             return
         # Android HttpURLConnection 不支持 PATCH, 允许 POST /api/events/{id} 更新.
         event_id = _parse_event_path(path)
