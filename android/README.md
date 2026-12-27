@@ -12,15 +12,16 @@
   - 标题栏左列: `Camp Calendar` + 同步状态 (`Synced 14:05` / `Not connected` / `2 pending`); 右侧: `Light`|`Dark`, `Voice`, `Sync`
   - 日期标题行: `Today · 12/27 Sun`, `12/29 Tue` 等 (星期由日期本地换算成英文缩写), 右侧显示 `1 event` / `2 events`; 空日期跳过, 今天没日程显示 `Today · ... · No events`
   - 事件行: 左侧时间 (`10:00-11:40`), 右侧标题 + 地点/老师/备注; 无行内删除按钮
-  - 显示窗口: 小组件始终只展示今天起 7 天内 (today ~ today+6) 的日程和节日, 更远的日程/节日不在小组件显示 (主页日历不受影响)
-  - 节日提醒: 日期标题行里用异色小字 (`#FFB454` 深色 / `#D9480F` 浅色) 显示节日名 (如 `1/1 Fri 元旦`); 7 天窗口内没有日程的节日也会单独显示标题行
+  - 显示窗口: 从今天起连续 N 天 (默认 7 天, 即 today ~ today+6; 可在 App 里设为 7-14 天), 窗口内每一天都固定显示日期标题行, 没有日程的日期显示 `No events`, 更远的日程/节日不在小组件显示 (主页日历不受影响)
+  - 节日提醒: 日期标题行里用异色小字 (`#FFB454` 深色 / `#D9480F` 浅色) 显示节日名 (如 `1/1 Fri 元旦`), 即使当天没有日程也会显示
+  - 小组件天数设置: App 主页底部 `Widget Days: N` 胶囊按钮 -> `Widget Days` 弹窗, 提供 `7 days`/`14 days` 快捷按钮和 `NumberPicker` 滚轮 (7-14 天), `Save` 后立即刷新小组件并持久化 (`SharedPreferences` 的 `widget_days`, 默认 7)
   - 点标题/同步状态区或空白区 -> 进入 App 主页 (`MainActivity`); 事件行仍进入编辑面板, 各按钮仍各司其职
 - App 内日历 (主页 `MainActivity`, 已重新设计):
   - 自定义 `CalendarView` 月历: 周一开始的 7x6 网格, 周末和节日用强调色, 节日名显示在日期格子里, 有日程的日期下方显示圆点 (最多 3 个), 今天为实心圆, 选中日期有高亮底
   - 月份切换 `‹` / `›` 和 `Today` 按钮; 点某天在下方显示该日节日标签和日程卡片, 点卡片进入编辑面板
   - 顶部显示同步状态 (绿色 `Synced HH:mm · host`, 离线灰色, 待同步琥珀色), 右上角 `Light`/`Dark` 和 `Sync` 胶囊按钮; 底部保留 `Add Widget`
   - 内置节日表 `res/raw/holidays.json`: `fixed` 为每年固定公历节日 (`MM-DD`), `dates` 为逐年农历节日/清明/冬至/母亲节/父亲节 (`YYYY-MM-DD`, 当前覆盖 2026-2029), 由 `Holidays.java` 读取, 离线可用; 后续年份直接往 JSON 里增补即可
-  - App 拉取 `/api/state?days=60` (服务端上限 60 天), 主页日历圆点和日程卡片使用完整 60 天缓存; 小组件读取同一份缓存但只渲染前 7 天 (`CampWidgetService.MAX_DAYS = 7`)
+  - App 拉取 `/api/state?days=60` (服务端上限 60 天), 主页日历圆点和日程卡片使用完整 60 天缓存; 小组件读取同一份缓存但只渲染前 `Api.widgetDays()` 天 (7-14)
 - 单击某条日程 -> 弹出悬浮 `Edit Event` 编辑面板 (Title / Time / Place / Note, 聚焦输入框强调色描边), 输入框自动聚焦并弹出光标和键盘; 可 `Save` 或 `Delete` (删除不做额外确认), 右上角 `✕` 关闭
 - 离线编辑 + 刷新同步:
   - 本地缓存 + SharedPreferences outbox (`update` / `delete` 操作队列)
@@ -65,7 +66,7 @@ adb shell pm grant com.camp.calendar android.permission.RECORD_AUDIO
 - 按日期分组可滚动小组件已完成并通过 ADB 截图确认; 单击条目正确打开编辑面板
 - 已改为英文界面 `Camp Calendar`, 默认深色 (石墨灰 + 暖琥珀), 小组件与主页均可一键切换浅色并持久化
 - App 主页已重做为月历 + 当日日程卡片 + 顶部状态栏; 编辑面板和语音面板同步重新设计
-- 节日表已内置: 月历格子显示节日名, 选中日期显示节日标签, 小组件只显示今天起 7 天的内容并在日期标题行显示异色节日小字 (无日程节日也占一行, 7 天外不显示); 深/浅主题均已在真机截图确认
+- 节日表已内置: 月历格子显示节日名, 选中日期显示节日标签, 小组件固定显示最近 N 天 (默认 7, 可设 7-14, 空日期也保留日期行并显示 `No events`) 并在日期标题行显示异色节日小字; 深/浅主题和 Widget Days 滚轮弹窗均已在真机截图确认
 - 旧的 KashCal / Syncthing-Fork / Notes Widget 已从手机卸载; 电脑端 Radicale / CalDAV / ICS feed / PWA / PWA 静态文件 / sync-loop 启动项与数据目录已删除
 - 保留 `camp-hotspot.vbs` 开机自启; 电脑端只保留 `camp hotspot` (HTTP/SSE/Agent + UDP 发现) 和 Android App 通信
 - 待做: 服务端 token 鉴权、上云部署 (Docker/Caddy HTTPS)

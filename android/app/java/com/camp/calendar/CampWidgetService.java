@@ -14,9 +14,6 @@ import java.util.List;
 
 /** 小组件按日期分组的可滚动列表: 日期标题行 + 事件行 (无行内删除按钮). */
 public class CampWidgetService extends RemoteViewsService {
-    /** 小组件只展示今天起 7 天内的内容, 不显示更远的日程和节日. */
-    private static final int MAX_DAYS = 7;
-
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent intent) {
         return new CampViewsFactory(getApplicationContext());
@@ -58,6 +55,7 @@ public class CampWidgetService extends RemoteViewsService {
         private void load() {
             items.clear();
             light = Theme.isLight(context);
+            int maxDays = Api.widgetDays(context);
             String raw = Api.prefs(context).getString(Api.KEY_CACHE, "");
             if (raw == null || raw.isEmpty()) {
                 return;
@@ -68,23 +66,17 @@ public class CampWidgetService extends RemoteViewsService {
                 if (days == null) {
                     return;
                 }
-                for (int i = 0; i < days.length() && i < MAX_DAYS; i++) {
+                // 始终为窗口内的每一天显示日期标题行, 即使没有日程
+                for (int i = 0; i < days.length() && i < maxDays; i++) {
                     JSONObject day = days.getJSONObject(i);
                     JSONArray events = day.optJSONArray("events");
                     int eventCount = events == null ? 0 : events.length();
-                    boolean isToday = day.optBoolean("is_today", false);
                     String holiday = Holidays.nameOf(context, day.optString("date", ""));
-                    if (eventCount == 0 && !isToday && holiday.isEmpty()) {
-                        continue;
-                    }
                     Item header = new Item();
                     header.type = Item.TYPE_DAY;
                     header.dayLabel = CampWidgetProvider.dayLabel(day);
                     header.holiday = holiday;
                     header.count = eventCount;
-                    if (eventCount == 0 && isToday) {
-                        header.dayLabel += " · " + context.getString(R.string.widget_no_events);
-                    }
                     items.add(header);
                     if (events == null) {
                         continue;
@@ -146,7 +138,8 @@ public class CampWidgetService extends RemoteViewsService {
                 header.setTextColor(R.id.day_label, Theme.textPrimary(light));
                 header.setTextViewText(R.id.day_holiday, item.holiday);
                 header.setTextColor(R.id.day_holiday, Theme.accent(light));
-                String countText = item.count == 0 ? ""
+                String countText = item.count == 0
+                        ? context.getString(R.string.widget_no_events)
                         : (item.count == 1 ? "1 event" : item.count + " events");
                 header.setTextViewText(R.id.day_count, countText);
                 header.setTextColor(R.id.day_count, Theme.textSecondary(light));

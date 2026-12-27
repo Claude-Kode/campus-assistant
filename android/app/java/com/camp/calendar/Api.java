@@ -33,6 +33,10 @@ final class Api {
     static final String KEY_CACHE = "calendar_json";
     static final String KEY_SYNC = "last_sync";
     static final String KEY_OUTBOX = "outbox";
+    static final String KEY_WIDGET_DAYS = "widget_days";
+    static final int WIDGET_DAYS_MIN = 7;
+    static final int WIDGET_DAYS_MAX = 14;
+    static final int WIDGET_DAYS_DEFAULT = 7;
     static final int DISCOVERY_PORT = 8767;
     static final String DEFAULT_SERVER = "http://192.168.175.187:8766";
 
@@ -59,6 +63,17 @@ final class Api {
 
     static void saveServer(Context context, String url) {
         prefs(context).edit().putString(KEY_SERVER, url).apply();
+    }
+
+    /** 小组件从今天起固定显示的天数 (含空日期), 可用设置里的滚轮在 7-14 之间调整. */
+    static int widgetDays(Context context) {
+        int days = prefs(context).getInt(KEY_WIDGET_DAYS, WIDGET_DAYS_DEFAULT);
+        return Math.max(WIDGET_DAYS_MIN, Math.min(WIDGET_DAYS_MAX, days));
+    }
+
+    static void setWidgetDays(Context context, int days) {
+        int clamped = Math.max(WIDGET_DAYS_MIN, Math.min(WIDGET_DAYS_MAX, days));
+        prefs(context).edit().putInt(KEY_WIDGET_DAYS, clamped).apply();
     }
 
     static String discoverServer(Context context, int timeoutMs) {

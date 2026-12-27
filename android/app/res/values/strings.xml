@@ -58,7 +58,15 @@
 
     <string name="main_sync">Sync</string>
     <string name="main_add_widget">Add Widget</string>
+    <string name="main_widget_days">Widget Days: %1$d</string>
     <string name="main_cal_today">Today</string>
+
+    <string name="widget_days_title">Widget Days</string>
+    <string name="widget_days_desc">Days the widget shows, starting today. Empty days keep their date row.</string>
+    <string name="widget_days_item">%1$d days</string>
+    <string name="widget_days_preset_7">7 days</string>
+    <string name="widget_days_preset_14">14 days</string>
+    <string name="widget_days_saved">Widget now shows %1$d days</string>
     <string name="main_day_empty">No events on this day</string>
     <string name="main_untitled">(Untitled)</string>
     <string name="main_status_synced">Synced %1$s · %2$s</string>

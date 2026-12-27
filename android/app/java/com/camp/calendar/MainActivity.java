@@ -1,16 +1,21 @@
 package com.camp.calendar;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -43,6 +48,7 @@ public class MainActivity extends Activity {
     private TextView dayTitle;
     private TextView dayHoliday;
     private TextView dayEmpty;
+    private TextView daysButton;
     private CalendarView calendarView;
     private LinearLayout eventsContainer;
     private boolean lightTheme;
@@ -67,6 +73,7 @@ public class MainActivity extends Activity {
         dayTitle = findViewById(R.id.day_title);
         dayHoliday = findViewById(R.id.day_holiday);
         dayEmpty = findViewById(R.id.day_empty);
+        daysButton = findViewById(R.id.main_widget_days);
         calendarView = findViewById(R.id.calendar_view);
         eventsContainer = findViewById(R.id.events_container);
 
@@ -81,6 +88,7 @@ public class MainActivity extends Activity {
             recreate();
         });
         findViewById(R.id.main_add_widget).setOnClickListener(v -> requestPinWidget());
+        daysButton.setOnClickListener(v -> showWidgetDaysDialog());
 
         render();
         SyncService.start(getApplicationContext());
@@ -112,6 +120,45 @@ public class MainActivity extends Activity {
             manager.requestPinAppWidget(provider, null, success);
         } else {
             Toast.makeText(this, R.string.main_pin_unsupported, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showWidgetDaysDialog() {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_widget_days);
+
+        final NumberPicker picker = dialog.findViewById(R.id.days_picker);
+        int min = Api.WIDGET_DAYS_MIN;
+        int max = Api.WIDGET_DAYS_MAX;
+        String[] labels = new String[max - min + 1];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = getString(R.string.widget_days_item, min + i);
+        }
+        picker.setMinValue(min);
+        picker.setMaxValue(max);
+        picker.setDisplayedValues(labels);
+        picker.setValue(Api.widgetDays(this));
+        picker.setWrapSelectorWheel(false);
+        picker.setDescendantFocusability(NumberPicker.FOCUS_BLOCK_DESCENDANTS);
+        dialog.findViewById(R.id.preset_7).setOnClickListener(v -> picker.setValue(7));
+        dialog.findViewById(R.id.preset_14).setOnClickListener(v -> picker.setValue(14));
+        dialog.findViewById(R.id.dialog_cancel).setOnClickListener(v -> dialog.dismiss());
+        dialog.findViewById(R.id.dialog_save).setOnClickListener(v -> {
+            int days = picker.getValue();
+            Api.setWidgetDays(getApplicationContext(), days);
+            CampWidgetProvider.updateAll(getApplicationContext());
+            render();
+            Toast.makeText(this, getString(R.string.widget_days_saved, days), Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+        });
+
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = (int) (320 * getResources().getDisplayMetrics().density);
+            window.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT);
         }
     }
 
@@ -207,6 +254,7 @@ public class MainActivity extends Activity {
         }
         boolean light = Theme.isLight(this);
         themeButton.setText(light ? R.string.theme_dark_short : R.string.theme_light_short);
+        daysButton.setText(getString(R.string.main_widget_days, Api.widgetDays(this)));
         renderStatus();
         renderCalendar();
         renderDay();
