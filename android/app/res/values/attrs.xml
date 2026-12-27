@@ -11,4 +11,10 @@
     <attr name="campDangerText" format="color" />
     <attr name="campTextPrimary" format="color" />
     <attr name="campTextSecondary" format="color" />
+    <attr name="campCardBg" format="color" />
+    <attr name="campEventBg" format="color" />
+    <attr name="campDivider" format="color" />
+    <attr name="campAccent" format="color" />
+    <attr name="campOkText" format="color" />
+    <attr name="campPillBg" format="color" />
 </resources>

@@ -17,6 +17,12 @@
         <item name="campDangerText">@color/dark_danger_text</item>
         <item name="campTextPrimary">@color/dark_text_primary</item>
         <item name="campTextSecondary">@color/dark_text_secondary</item>
+        <item name="campCardBg">@color/dark_card_bg</item>
+        <item name="campEventBg">@color/dark_event_bg</item>
+        <item name="campDivider">@color/dark_divider</item>
+        <item name="campAccent">@color/dark_accent</item>
+        <item name="campOkText">@color/dark_ok</item>
+        <item name="campPillBg">@color/dark_pill_bg</item>
     </style>
 
     <style name="AppThemeLight" parent="@android:style/Theme.Material.Light.NoActionBar">
@@ -36,6 +42,12 @@
         <item name="campDangerText">@color/light_danger_text</item>
         <item name="campTextPrimary">@color/light_text_primary</item>
         <item name="campTextSecondary">@color/light_text_secondary</item>
+        <item name="campCardBg">@color/light_card_bg</item>
+        <item name="campEventBg">@color/light_event_bg</item>
+        <item name="campDivider">@color/light_divider</item>
+        <item name="campAccent">@color/light_accent</item>
+        <item name="campOkText">@color/light_ok</item>
+        <item name="campPillBg">@color/light_pill_bg</item>
     </style>
 
     <style name="EditTheme" parent="@android:style/Theme.Material.Dialog.Alert">
@@ -54,6 +66,12 @@
         <item name="campDangerText">@color/dark_danger_text</item>
         <item name="campTextPrimary">@color/dark_text_primary</item>
         <item name="campTextSecondary">@color/dark_text_secondary</item>
+        <item name="campCardBg">@color/dark_card_bg</item>
+        <item name="campEventBg">@color/dark_event_bg</item>
+        <item name="campDivider">@color/dark_divider</item>
+        <item name="campAccent">@color/dark_accent</item>
+        <item name="campOkText">@color/dark_ok</item>
+        <item name="campPillBg">@color/dark_pill_bg</item>
     </style>
 
     <style name="EditThemeLight" parent="@android:style/Theme.Material.Light.Dialog.Alert">
@@ -72,5 +90,11 @@
         <item name="campDangerText">@color/light_danger_text</item>
         <item name="campTextPrimary">@color/light_text_primary</item>
         <item name="campTextSecondary">@color/light_text_secondary</item>
+        <item name="campCardBg">@color/light_card_bg</item>
+        <item name="campEventBg">@color/light_event_bg</item>
+        <item name="campDivider">@color/light_divider</item>
+        <item name="campAccent">@color/light_accent</item>
+        <item name="campOkText">@color/light_ok</item>
+        <item name="campPillBg">@color/light_pill_bg</item>
     </style>
 </resources>

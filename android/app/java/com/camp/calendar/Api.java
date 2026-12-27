@@ -133,7 +133,7 @@ final class Api {
 
     static String fetchState(Context context) throws Exception {
         String base = serverUrl(context);
-        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/api/state?days=14").openConnection();
+        HttpURLConnection conn = (HttpURLConnection) new URL(base + "/api/state?days=60").openConnection();
         conn.setConnectTimeout(2500);
         conn.setReadTimeout(4500);
         conn.setRequestMethod("GET");

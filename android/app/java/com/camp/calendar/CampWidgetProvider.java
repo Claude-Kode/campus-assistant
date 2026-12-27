@@ -14,22 +14,13 @@ import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 public class CampWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "com.camp.calendar.ACTION_REFRESH";
     public static final String ACTION_TOGGLE_THEME = "com.camp.calendar.ACTION_TOGGLE_THEME";
     public static final String EXTRA_EVENT_ID = "event_id";
-    private static final int MAX_ROWS = 8;
 
-    static class Row {
-        int id;
-        String time;
-        String title;
-        String meta;
-    }
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -160,66 +151,6 @@ public class CampWidgetProvider extends AppWidgetProvider {
         } catch (Exception e) {
             return fallback == null ? "" : fallback;
         }
-    }
-
-    static List<Row> readRows(String raw) {
-        List<Row> rows = new ArrayList<>();
-        if (raw == null || raw.isEmpty()) {
-            return rows;
-        }
-        try {
-            JSONObject state = new JSONObject(raw);
-            JSONArray days = state.optJSONArray("days");
-            if (days == null) {
-                return rows;
-            }
-            for (int i = 0; i < days.length() && rows.size() < MAX_ROWS; i++) {
-                JSONObject day = days.getJSONObject(i);
-                JSONArray events = day.optJSONArray("events");
-                if (events == null) {
-                    continue;
-                }
-                String dayLabel = dayLabel(day);
-                for (int j = 0; j < events.length() && rows.size() < MAX_ROWS; j++) {
-                    JSONObject ev = events.getJSONObject(j);
-                    Row row = new Row();
-                    row.id = ev.optInt("id", -1);
-                    String start = ev.optString("start", "");
-                    String end = ev.optString("end", "");
-                    String span = start;
-                    if (!start.isEmpty() && !end.isEmpty()) {
-                        span = start + "-" + end;
-                    }
-                    row.time = span.isEmpty() ? dayLabel : dayLabel + " " + span;
-                    row.title = ev.optString("title", "(Untitled)");
-                    StringBuilder meta = new StringBuilder();
-                    String place = ev.optString("place", "");
-                    String teacher = ev.optString("teacher", "");
-                    String extra = ev.optString("extra", "");
-                    String note = ev.optString("note", "");
-                    if (!place.isEmpty()) {
-                        meta.append(place);
-                    }
-                    String who = !teacher.isEmpty() ? teacher : extra;
-                    if (!who.isEmpty()) {
-                        if (meta.length() > 0) {
-                            meta.append(" · ");
-                        }
-                        meta.append(who);
-                    }
-                    if (!note.isEmpty()) {
-                        if (meta.length() > 0) {
-                            meta.append(" · ");
-                        }
-                        meta.append(note);
-                    }
-                    row.meta = meta.toString();
-                    rows.add(row);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return rows;
     }
 
     private static PendingIntent refreshPendingIntent(Context context) {

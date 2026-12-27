@@ -73,6 +73,7 @@ public class EditActivity extends Activity {
         btnCancel.setOnClickListener(v -> finish());
         btnSave.setOnClickListener(v -> saveEvent());
         btnDelete.setOnClickListener(v -> deleteEvent());
+        findViewById(R.id.btn_close).setOnClickListener(v -> finish());
     }
 
     private void setBusy(boolean busy) {

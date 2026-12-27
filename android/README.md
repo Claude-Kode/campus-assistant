@@ -12,8 +12,15 @@
   - 标题栏左列: `Camp Calendar` + 同步状态 (`Synced 14:05` / `Not connected` / `2 pending`); 右侧: `Light`|`Dark`, `Voice`, `Sync`
   - 日期标题行: `Today · 12/27 Sun`, `12/29 Tue` 等 (星期由日期本地换算成英文缩写), 右侧显示 `1 event` / `2 events`; 空日期跳过, 今天没日程显示 `Today · ... · No events`
   - 事件行: 左侧时间 (`10:00-11:40`), 右侧标题 + 地点/老师/备注; 无行内删除按钮
+  - 节日提醒: 日期标题行里用异色小字 (`#FFB454` 深色 / `#D9480F` 浅色) 显示节日名 (如 `1/1 Fri 元旦`, `2/6 Sat 春节`); 没有日程的节日也会单独显示标题行
   - 点标题/同步状态区或空白区 -> 进入 App 主页 (`MainActivity`); 事件行仍进入编辑面板, 各按钮仍各司其职
-- 单击某条日程 -> 弹出悬浮 `Edit Event` 编辑面板 (Title / Time / Place / Note), 输入框自动聚焦并弹出光标和键盘; 可 `Save` 或 `Delete` (删除不做额外确认)
+- App 内日历 (主页 `MainActivity`, 已重新设计):
+  - 自定义 `CalendarView` 月历: 周一开始的 7x6 网格, 周末和节日用强调色, 节日名显示在日期格子里, 有日程的日期下方显示圆点 (最多 3 个), 今天为实心圆, 选中日期有高亮底
+  - 月份切换 `‹` / `›` 和 `Today` 按钮; 点某天在下方显示该日节日标签和日程卡片, 点卡片进入编辑面板
+  - 顶部显示同步状态 (绿色 `Synced HH:mm · host`, 离线灰色, 待同步琥珀色), 右上角 `Light`/`Dark` 和 `Sync` 胶囊按钮; 底部保留 `Add Widget`
+  - 内置节日表 `res/raw/holidays.json`: `fixed` 为每年固定公历节日 (`MM-DD`), `dates` 为逐年农历节日/清明/冬至/母亲节/父亲节 (`YYYY-MM-DD`, 当前覆盖 2026-2029), 由 `Holidays.java` 读取, 离线可用; 后续年份直接往 JSON 里增补即可
+  - App 拉取 `/api/state?days=60` (服务端上限 60 天), 日历圆点、日程卡片和小组件共用这份缓存
+- 单击某条日程 -> 弹出悬浮 `Edit Event` 编辑面板 (Title / Time / Place / Note, 聚焦输入框强调色描边), 输入框自动聚焦并弹出光标和键盘; 可 `Save` 或 `Delete` (删除不做额外确认), 右上角 `✕` 关闭
 - 离线编辑 + 刷新同步:
   - 本地缓存 + SharedPreferences outbox (`update` / `delete` 操作队列)
   - 电脑服务停掉时编辑/删除: 本地立即生效, 标题栏显示橙色 `N pending`, Toast 提示 `Saved offline, tap Sync to upload` / `Deleted offline, tap Sync to upload`
@@ -22,7 +29,7 @@
 - UDP 自动发现: 向 8767 广播 `CAMP_DISCOVER`, 电脑回复当前 IP/端口; 热点换网段后自动切换, 不用手动改地址
 - 语音 + AI:
   - 点小组件橙色 `Voice` 按钮 -> 悬浮面板自动用 `AudioRecord` 录音 (16kHz mono 16-bit PCM WAV), 点 `Stop & Send`
-  - 手机只把 WAV 原始字节 POST 到电脑 `/api/agent/voice`, 不做识别/LLM
+  - 语音面板为 `AI` 橙色徽标 + `Voice Assistant` 标题, 手机只把 WAV 原始字节 POST 到电脑 `/api/agent/voice`, 不做识别/LLM
   - 电脑端 `camp/hotspot/agent.py`: DeepSeek ASR `https://api.deepseek.com/v1/tools/asr` (与 OpenCode voice-input 同一接口/同一个用户级环境变量 `DEEPSEEK_API_KEY`) -> `deepseek-flash` 工具调用 (`list_events` / `add_event` / `update_event` / `delete_event`) -> 直接写 `data/calendar.json`; 删除不二次确认
   - 手机显示 `You said: ...` 和 AI 回复文本 (AI 回复仍为中文), 点 `Done` 关闭; 小组件自动刷新
 - App 主页: `Camp Calendar` 标题, 显示 Server / Last sync / 待同步条数 / 日程摘要, 提供 `Sync Now`, `Add Widget`, `Switch to Light` / `Switch to Dark`
@@ -43,7 +50,7 @@ adb shell pm grant com.camp.calendar android.permission.RECORD_AUDIO
 
 ## 服务端接口 (camp hotspot, 默认 8766)
 
-- `GET /api/state?days=14` 日程快照
+- `GET /api/state?days=60` 日程快照 (服务端支持最多 60 天)
 - `GET /api/stream` SSE 推送
 - `POST /api/events/{id}` 或 `PATCH /api/events/{id}` 更新字段 (title/time/start/end/place/teacher/note/date)
 - `DELETE /api/events/{id}` 删除日程
@@ -55,7 +62,9 @@ adb shell pm grant com.camp.calendar android.permission.RECORD_AUDIO
 ## 当前状态 (2026-12-27)
 
 - 按日期分组可滚动小组件已完成并通过 ADB 截图确认; 单击条目正确打开编辑面板
-- 已改为英文界面 `Camp Calendar`, 默认深色, 小组件与主页均可一键切换浅色并持久化; 深/浅两套主题在小组件、编辑弹窗、语音弹窗、主页均已截图确认
+- 已改为英文界面 `Camp Calendar`, 默认深色 (石墨灰 + 暖琥珀), 小组件与主页均可一键切换浅色并持久化
+- App 主页已重做为月历 + 当日日程卡片 + 顶部状态栏; 编辑面板和语音面板同步重新设计
+- 节日表已内置: 月历格子显示节日名, 选中日期显示节日标签, 小组件日期标题行显示异色节日小字, 无日程节日也会出现在小组件列表 (60 天窗口); 深/浅主题均已在真机截图确认
 - 旧的 KashCal / Syncthing-Fork / Notes Widget 已从手机卸载; 电脑端 Radicale / CalDAV / ICS feed / PWA / PWA 静态文件 / sync-loop 启动项与数据目录已删除
 - 保留 `camp-hotspot.vbs` 开机自启; 电脑端只保留 `camp hotspot` (HTTP/SSE/Agent + UDP 发现) 和 Android App 通信
 - 待做: 服务端 token 鉴权、上云部署 (Docker/Caddy HTTPS)

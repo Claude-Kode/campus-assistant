@@ -7,17 +7,51 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
+    static class Event {
+        int id;
+        String start = "";
+        String end = "";
+        String title = "";
+        String meta = "";
+    }
+
     private TextView serverInfo;
-    private TextView eventsText;
     private TextView refreshButton;
     private TextView themeButton;
+    private TextView monthLabel;
+    private TextView dayTitle;
+    private TextView dayHoliday;
+    private TextView dayEmpty;
+    private CalendarView calendarView;
+    private LinearLayout eventsContainer;
     private boolean lightTheme;
+
+    private LocalDate today = LocalDate.now();
+    private LocalDate selectedDate = today;
+    private YearMonth currentMonth = YearMonth.from(today);
+    private boolean selectionInitialized;
+    private final Map<String, List<Event>> eventsByDate = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,21 +59,47 @@ public class MainActivity extends Activity {
         lightTheme = Theme.isLight(this);
         setTheme(lightTheme ? R.style.AppThemeLight : R.style.AppTheme);
         setContentView(R.layout.activity_main);
+
         serverInfo = findViewById(R.id.server_info);
-        eventsText = findViewById(R.id.events_text);
         refreshButton = findViewById(R.id.main_refresh);
         themeButton = findViewById(R.id.main_theme);
+        monthLabel = findViewById(R.id.cal_month);
+        dayTitle = findViewById(R.id.day_title);
+        dayHoliday = findViewById(R.id.day_holiday);
+        dayEmpty = findViewById(R.id.day_empty);
+        calendarView = findViewById(R.id.calendar_view);
+        eventsContainer = findViewById(R.id.events_container);
 
-        render();
+        calendarView.setOnDateSelectedListener(this::selectDate);
+        findViewById(R.id.cal_prev).setOnClickListener(v -> shiftMonth(-1));
+        findViewById(R.id.cal_next).setOnClickListener(v -> shiftMonth(1));
+        findViewById(R.id.cal_today).setOnClickListener(v -> selectDate(today));
         refreshButton.setOnClickListener(v -> syncNow());
-        findViewById(R.id.main_add_widget).setOnClickListener(v -> requestPinWidget());
         themeButton.setOnClickListener(v -> {
             Theme.toggle(getApplicationContext());
             CampWidgetProvider.updateAll(getApplicationContext());
             recreate();
         });
+        findViewById(R.id.main_add_widget).setOnClickListener(v -> requestPinWidget());
+
+        render();
         SyncService.start(getApplicationContext());
-        CampWidgetProvider.refreshAsync(getApplicationContext());
+        refreshInBackground();
+    }
+
+    private void refreshInBackground() {
+        new Thread(() -> {
+            try {
+                Api.sync(getApplicationContext());
+            } catch (Exception ignored) {
+            }
+            CampWidgetProvider.updateAll(getApplicationContext());
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    render();
+                }
+            });
+        }, "camp-main-sync").start();
     }
 
     private void requestPinWidget() {
@@ -47,10 +107,7 @@ public class MainActivity extends Activity {
         ComponentName provider = new ComponentName(this, CampWidgetProvider.class);
         if (Build.VERSION.SDK_INT >= 26 && manager.isRequestPinAppWidgetSupported()) {
             Intent intent = new Intent(this, MainActivity.class);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
-            }
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
             PendingIntent success = PendingIntent.getActivity(this, 0, intent, flags);
             manager.requestPinAppWidget(provider, null, success);
         } else {
@@ -69,34 +126,177 @@ public class MainActivity extends Activity {
         render();
     }
 
+    private int themeColor(int attr) {
+        TypedValue tv = new TypedValue();
+        if (getTheme().resolveAttribute(attr, tv, true)) {
+            return tv.data;
+        }
+        return 0xFF888888;
+    }
+
+    private void loadCache() {
+        eventsByDate.clear();
+        String raw = Api.prefs(this).getString(Api.KEY_CACHE, "");
+        if (raw == null || raw.isEmpty()) {
+            return;
+        }
+        try {
+            JSONObject state = new JSONObject(raw);
+            String todayStr = state.optString("today", "");
+            if (!todayStr.isEmpty()) {
+                try {
+                    today = LocalDate.parse(todayStr);
+                } catch (Exception ignored) {
+                }
+            }
+            JSONArray days = state.optJSONArray("days");
+            if (days == null) {
+                return;
+            }
+            for (int i = 0; i < days.length(); i++) {
+                JSONObject day = days.getJSONObject(i);
+                String date = day.optString("date", "");
+                JSONArray events = day.optJSONArray("events");
+                if (date.isEmpty() || events == null || events.length() == 0) {
+                    continue;
+                }
+                List<Event> list = new ArrayList<>();
+                for (int j = 0; j < events.length(); j++) {
+                    JSONObject ev = events.getJSONObject(j);
+                    Event e = new Event();
+                    e.id = ev.optInt("id", -1);
+                    e.start = ev.optString("start", "");
+                    e.end = ev.optString("end", "");
+                    e.title = ev.optString("title", getString(R.string.main_untitled));
+                    StringBuilder meta = new StringBuilder();
+                    String place = ev.optString("place", "");
+                    String teacher = ev.optString("teacher", "");
+                    String extra = ev.optString("extra", "");
+                    String note = ev.optString("note", "");
+                    if (!place.isEmpty()) {
+                        meta.append(place);
+                    }
+                    String who = !teacher.isEmpty() ? teacher : extra;
+                    if (!who.isEmpty()) {
+                        if (meta.length() > 0) {
+                            meta.append(" · ");
+                        }
+                        meta.append(who);
+                    }
+                    if (!note.isEmpty()) {
+                        if (meta.length() > 0) {
+                            meta.append(" · ");
+                        }
+                        meta.append(note);
+                    }
+                    e.meta = meta.toString();
+                    list.add(e);
+                }
+                eventsByDate.put(date, list);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void render() {
-        themeButton.setText(Theme.isLight(this)
-                ? R.string.theme_switch_dark : R.string.theme_switch_light);
-        String url = Api.serverUrl(this);
+        loadCache();
+        if (!selectionInitialized) {
+            selectedDate = today;
+            currentMonth = YearMonth.from(today);
+            selectionInitialized = true;
+        }
+        boolean light = Theme.isLight(this);
+        themeButton.setText(light ? R.string.theme_dark_short : R.string.theme_light_short);
+        renderStatus();
+        renderCalendar();
+        renderDay();
+    }
+
+    private void renderStatus() {
+        String host = Api.serverUrl(this).replaceFirst("^https?://", "");
         String syncAt = Api.prefs(this).getString(Api.KEY_SYNC, "");
         int pending = Api.pendingCount(this);
-        String line = getString(R.string.main_server, url,
-                syncAt.isEmpty() ? getString(R.string.main_never_synced) : syncAt);
         if (pending > 0) {
-            line += getString(R.string.main_pending_suffix, pending);
-        }
-        serverInfo.setText(line);
-        StringBuilder sb = new StringBuilder();
-        List<CampWidgetProvider.Row> rows = CampWidgetProvider.readRows(
-                Api.prefs(this).getString(Api.KEY_CACHE, ""));
-        if (rows.isEmpty()) {
-            sb.append(getString(R.string.main_no_data));
+            serverInfo.setText(getString(R.string.main_status_pending, pending, host));
+            serverInfo.setTextColor(themeColor(R.attr.campAccent));
+        } else if (syncAt.isEmpty()) {
+            serverInfo.setText(getString(R.string.main_status_offline, host));
+            serverInfo.setTextColor(themeColor(R.attr.campTextSecondary));
         } else {
-            for (CampWidgetProvider.Row row : rows) {
-                sb.append(row.time).append("\n");
-                sb.append(row.title).append("\n");
-                if (!row.meta.isEmpty()) {
-                    sb.append(row.meta).append("\n");
-                }
-                sb.append("\n");
-            }
+            serverInfo.setText(getString(R.string.main_status_synced, syncAt, host));
+            serverInfo.setTextColor(themeColor(R.attr.campOkText));
         }
-        eventsText.setText(sb.toString());
+    }
+
+    private void renderCalendar() {
+        monthLabel.setText(currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+                + " " + currentMonth.getYear());
+        Map<String, Integer> counts = new HashMap<>();
+        for (Map.Entry<String, List<Event>> entry : eventsByDate.entrySet()) {
+            counts.put(entry.getKey(), entry.getValue().size());
+        }
+        calendarView.setData(currentMonth, today, selectedDate, counts, Theme.isLight(this));
+    }
+
+    private void renderDay() {
+        dayTitle.setText(selectedDate.format(
+                DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.ENGLISH)));
+        String holiday = Holidays.nameOf(this, selectedDate);
+        if (holiday.isEmpty()) {
+            dayHoliday.setVisibility(View.GONE);
+        } else {
+            dayHoliday.setText(holiday);
+            dayHoliday.setVisibility(View.VISIBLE);
+        }
+
+        eventsContainer.removeAllViews();
+        List<Event> list = eventsByDate.get(selectedDate.toString());
+        if (list == null || list.isEmpty()) {
+            dayEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        dayEmpty.setVisibility(View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (Event e : list) {
+            View card = inflater.inflate(R.layout.item_event, eventsContainer, false);
+            TextView time = card.findViewById(R.id.item_time);
+            TextView title = card.findViewById(R.id.item_title);
+            TextView meta = card.findViewById(R.id.item_meta);
+            String span = e.start;
+            if (!e.start.isEmpty() && !e.end.isEmpty()) {
+                span = e.start + "-" + e.end;
+            }
+            time.setText(span.isEmpty() ? "All day" : span);
+            title.setText(e.title);
+            if (e.meta.isEmpty()) {
+                meta.setVisibility(View.GONE);
+            } else {
+                meta.setText(e.meta);
+                meta.setVisibility(View.VISIBLE);
+            }
+            final int eventId = e.id;
+            card.setOnClickListener(v -> {
+                Intent intent = new Intent(MainActivity.this, EditActivity.class);
+                intent.putExtra(CampWidgetProvider.EXTRA_EVENT_ID, eventId);
+                startActivity(intent);
+            });
+            eventsContainer.addView(card);
+        }
+    }
+
+    private void selectDate(LocalDate date) {
+        selectedDate = date;
+        currentMonth = YearMonth.from(date);
+        renderCalendar();
+        renderDay();
+    }
+
+    private void shiftMonth(int delta) {
+        currentMonth = currentMonth.plusMonths(delta);
+        int day = Math.min(selectedDate.getDayOfMonth(), currentMonth.lengthOfMonth());
+        selectedDate = currentMonth.atDay(day);
+        renderCalendar();
+        renderDay();
     }
 
     private void syncNow() {
@@ -126,6 +326,6 @@ public class MainActivity extends Activity {
                 }
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
             });
-        }).start();
+        }, "camp-main-sync").start();
     }
 }

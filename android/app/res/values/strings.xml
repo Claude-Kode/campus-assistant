@@ -15,10 +15,9 @@
     <string name="widget_untitled">(Untitled)</string>
     <string name="theme_light_short">Light</string>
     <string name="theme_dark_short">Dark</string>
-    <string name="theme_switch_light">Switch to Light</string>
-    <string name="theme_switch_dark">Switch to Dark</string>
 
     <string name="voice_title">Camp Calendar</string>
+    <string name="voice_heading">Voice Assistant</string>
     <string name="voice_action">Stop &amp; Send</string>
     <string name="voice_action_busy">Working...</string>
     <string name="voice_action_done">Done</string>
@@ -57,14 +56,14 @@
     <string name="toast_deleted_offline">Deleted offline, tap Sync to upload</string>
     <string name="toast_delete_failed">Delete failed: %1$s</string>
 
-    <string name="main_sync">Sync Now</string>
+    <string name="main_sync">Sync</string>
     <string name="main_add_widget">Add Widget</string>
-    <string name="main_theme_switch">Switch to Light</string>
-    <string name="main_hint">Tip: add the 5x4 Camp Calendar widget to your home screen. Tap an event to edit or delete it; the Voice button talks to the PC assistant.</string>
-    <string name="main_server">Server: %1$s · Last sync: %2$s</string>
-    <string name="main_pending_suffix"> · %1$d pending</string>
-    <string name="main_never_synced">Not synced</string>
-    <string name="main_no_data">No events yet. Tap Sync Now above.</string>
+    <string name="main_cal_today">Today</string>
+    <string name="main_day_empty">No events on this day</string>
+    <string name="main_untitled">(Untitled)</string>
+    <string name="main_status_synced">Synced %1$s · %2$s</string>
+    <string name="main_status_offline">Not connected · %1$s</string>
+    <string name="main_status_pending">%1$d pending · %2$s</string>
     <string name="main_toast_synced">Synced</string>
     <string name="main_toast_offline">Offline, %1$d pending</string>
     <string name="main_toast_sync_failed">Sync failed: %1$s</string>

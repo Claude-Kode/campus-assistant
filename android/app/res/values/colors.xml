@@ -19,6 +19,11 @@
     <color name="dark_danger_stroke">#6B3338</color>
     <color name="dark_danger_text">#FF8F8F</color>
     <color name="dark_accent">#FFB454</color>
+    <color name="dark_card_bg">#181B22</color>
+    <color name="dark_event_bg">#1B2028</color>
+    <color name="dark_divider">#2A303A</color>
+    <color name="dark_pill_bg">#222730</color>
+    <color name="dark_ok">#4ADE80</color>
 
     <!-- 浅色主题 -->
     <color name="light_screen_bg">#EAF1F4</color>
@@ -33,6 +38,11 @@
     <color name="light_danger_stroke">#F5B5AE</color>
     <color name="light_danger_text">#D92D20</color>
     <color name="light_accent">#D9480F</color>
+    <color name="light_card_bg">#FFFFFF</color>
+    <color name="light_event_bg">#F4F8FB</color>
+    <color name="light_divider">#DCE6EE</color>
+    <color name="light_pill_bg">#EDF3F7</color>
+    <color name="light_ok">#059669</color>
 
     <!-- 小组件深色 -->
     <color name="widget_bg">#171A20</color>

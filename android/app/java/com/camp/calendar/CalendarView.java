@@ -1,0 +1,218 @@
+package com.camp.calendar;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.util.AttributeSet;
+import android.util.TypedValue;
+import android.view.MotionEvent;
+import android.view.View;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.HashMap;
+import java.util.Map;
+
+/** 月历视图: 7 列 x 6 行, 显示节日小字, 事件圆点, 今天与选中日期. */
+public class CalendarView extends View {
+    public interface OnDateSelectedListener {
+        void onDateSelected(LocalDate date);
+    }
+
+    private static final int ROWS = 6;
+    private static final String[] WEEKDAYS = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private final Typeface tfMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    private final Typeface tfBold = Typeface.create("sans-serif", Typeface.BOLD);
+    private final float dp;
+    private final float headerH;
+    private final float cellH;
+
+    private YearMonth month = YearMonth.now();
+    private LocalDate today = LocalDate.now();
+    private LocalDate selected = today;
+    private Map<String, Integer> eventCounts = new HashMap<>();
+    private boolean light;
+    private OnDateSelectedListener listener;
+
+    private int textPrimary;
+    private int textSecondary;
+    private int accent;
+    private int onAccent;
+
+    public CalendarView(Context context) {
+        this(context, null);
+    }
+
+    public CalendarView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        dp = getResources().getDisplayMetrics().density;
+        headerH = 26 * dp;
+        cellH = 62 * dp;
+        paint.setTextAlign(Paint.Align.CENTER);
+    }
+
+    void setOnDateSelectedListener(OnDateSelectedListener listener) {
+        this.listener = listener;
+    }
+
+    void setData(YearMonth month, LocalDate today, LocalDate selected,
+                 Map<String, Integer> eventCounts, boolean light) {
+        this.month = month;
+        this.today = today;
+        this.selected = selected;
+        this.eventCounts = eventCounts == null ? new HashMap<>() : eventCounts;
+        this.light = light;
+        resolveColors();
+        invalidate();
+    }
+
+    private int attrColor(int attr) {
+        TypedValue tv = new TypedValue();
+        if (getContext().getTheme().resolveAttribute(attr, tv, true)) {
+            return tv.data;
+        }
+        return 0xFF888888;
+    }
+
+    private void resolveColors() {
+        textPrimary = attrColor(R.attr.campTextPrimary);
+        textSecondary = attrColor(R.attr.campTextSecondary);
+        accent = attrColor(R.attr.campAccent);
+        onAccent = light ? Color.WHITE : 0xFF1A1205;
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int width = getDefaultSize(getSuggestedMinimumWidth(), widthMeasureSpec);
+        int height = (int) Math.ceil(headerH + ROWS * cellH);
+        setMeasuredDimension(width, resolveSize(height, heightMeasureSpec));
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        int width = getWidth();
+        if (width <= 0) {
+            return;
+        }
+        float colW = width / 7f;
+
+        // 星期表头 (周一开始)
+        paint.setTypeface(tfMedium);
+        paint.setTextSize(11 * dp);
+        for (int c = 0; c < 7; c++) {
+            paint.setColor(c >= 5 ? accent : textSecondary);
+            float cx = colW * c + colW / 2f;
+            float baseline = headerH / 2f - (paint.ascent() + paint.descent()) / 2f;
+            canvas.drawText(WEEKDAYS[c], cx, baseline, paint);
+        }
+
+        LocalDate first = month.atDay(1);
+        int offset = first.getDayOfWeek().getValue() - 1;
+        LocalDate gridStart = first.minusDays(offset);
+
+        Paint.FontMetrics fm;
+        for (int i = 0; i < ROWS * 7; i++) {
+            LocalDate date = gridStart.plusDays(i);
+            int col = i % 7;
+            int row = i / 7;
+            float cx = colW * col + colW / 2f;
+            float rowTop = headerH + row * cellH;
+            float numberCy = rowTop + 18 * dp;
+            boolean inMonth = date.getMonthValue() == month.getMonthValue()
+                    && date.getYear() == month.getYear();
+            boolean isToday = date.equals(today);
+            boolean isSelected = date.equals(selected);
+
+            if (isSelected) {
+                rect.set(colW * col + 4 * dp, rowTop + 3 * dp,
+                        colW * (col + 1) - 4 * dp, rowTop + cellH - 3 * dp);
+                paint.setColor(withAlpha(accent, light ? 0x28 : 0x30));
+                canvas.drawRoundRect(rect, 14 * dp, 14 * dp, paint);
+            }
+
+            if (isToday) {
+                paint.setColor(accent);
+                canvas.drawCircle(cx, numberCy, 14.5f * dp, paint);
+            }
+
+            // 日期数字
+            paint.setTypeface(isToday ? tfBold : tfMedium);
+            paint.setTextSize(15 * dp);
+            int numberColor;
+            if (isToday) {
+                numberColor = onAccent;
+            } else if (!inMonth) {
+                numberColor = withAlpha(textSecondary, 0x88);
+            } else if (col >= 5) {
+                numberColor = accent;
+            } else {
+                numberColor = textPrimary;
+            }
+            paint.setColor(numberColor);
+            fm = paint.getFontMetrics();
+            float numberBaseline = numberCy - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(String.valueOf(date.getDayOfMonth()), cx, numberBaseline, paint);
+
+            // 节日小字
+            String holiday = Holidays.nameOf(getContext(), date);
+            if (!holiday.isEmpty()) {
+                paint.setTypeface(tfMedium);
+                paint.setTextSize(9.5f * dp);
+                paint.setColor(inMonth ? accent : withAlpha(textSecondary, 0x99));
+                canvas.drawText(holiday, cx, rowTop + 43 * dp, paint);
+            }
+
+            // 事件圆点
+            int count = eventCounts.getOrDefault(date.toString(), 0);
+            if (count > 0) {
+                int dots = Math.min(count, 3);
+                float gap = 5.5f * dp;
+                float startX = cx - gap * (dots - 1) / 2f;
+                float dotY = rowTop + 54 * dp;
+                paint.setColor(withAlpha(accent, inMonth ? 0xCC : 0x55));
+                for (int k = 0; k < dots; k++) {
+                    canvas.drawCircle(startX + gap * k, dotY, 1.7f * dp, paint);
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_UP) {
+            float x = event.getX();
+            float y = event.getY();
+            int width = getWidth();
+            if (width > 0 && y >= headerH && y < headerH + ROWS * cellH) {
+                float colW = width / 7f;
+                int col = Math.max(0, Math.min(6, (int) (x / colW)));
+                int row = Math.max(0, Math.min(ROWS - 1, (int) ((y - headerH) / cellH)));
+                LocalDate first = month.atDay(1);
+                int offset = first.getDayOfWeek().getValue() - 1;
+                LocalDate date = first.minusDays(offset).plusDays(row * 7L + col);
+                performClick();
+                if (listener != null) {
+                    listener.onDateSelected(date);
+                }
+                return true;
+            }
+        }
+        return event.getAction() == MotionEvent.ACTION_DOWN || super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+}

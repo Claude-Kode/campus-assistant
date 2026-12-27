@@ -26,6 +26,7 @@ public class CampWidgetService extends RemoteViewsService {
         String dayLabel = "";
         int count = 0;
         int eventId = -1;
+        String holiday = "";
         String time = "";
         String title = "";
         String meta = "";
@@ -69,14 +70,16 @@ public class CampWidgetService extends RemoteViewsService {
                     JSONArray events = day.optJSONArray("events");
                     int eventCount = events == null ? 0 : events.length();
                     boolean isToday = day.optBoolean("is_today", false);
-                    if (eventCount == 0 && !isToday) {
+                    String holiday = Holidays.nameOf(context, day.optString("date", ""));
+                    if (eventCount == 0 && !isToday && holiday.isEmpty()) {
                         continue;
                     }
                     Item header = new Item();
                     header.type = Item.TYPE_DAY;
                     header.dayLabel = CampWidgetProvider.dayLabel(day);
+                    header.holiday = holiday;
                     header.count = eventCount;
-                    if (eventCount == 0) {
+                    if (eventCount == 0 && isToday) {
                         header.dayLabel += " · " + context.getString(R.string.widget_no_events);
                     }
                     items.add(header);
@@ -138,6 +141,8 @@ public class CampWidgetService extends RemoteViewsService {
                 header.setInt(R.id.day_body, "setBackgroundResource", Theme.dayBg(light));
                 header.setTextViewText(R.id.day_label, item.dayLabel);
                 header.setTextColor(R.id.day_label, Theme.textPrimary(light));
+                header.setTextViewText(R.id.day_holiday, item.holiday);
+                header.setTextColor(R.id.day_holiday, Theme.accent(light));
                 String countText = item.count == 0 ? ""
                         : (item.count == 1 ? "1 event" : item.count + " events");
                 header.setTextViewText(R.id.day_count, countText);
