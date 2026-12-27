@@ -37,6 +37,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
         String action = intent.getAction();
         if (ACTION_REFRESH.equals(action)) {
             final Context app = context.getApplicationContext();
+            SyncService.start(app);
             final PendingResult pending = goAsync();
             new Thread(() -> {
                 try {
@@ -54,13 +55,8 @@ public class CampWidgetProvider extends AppWidgetProvider {
             new Thread(() -> {
                 String message;
                 try {
-                    Api.resolveBase(app);
-                    Api.deleteEvent(app, eventId);
-                    try {
-                        Api.fetchState(app);
-                    } catch (Exception ignored) {
-                    }
-                    message = "已删除";
+                    boolean online = Api.deleteOrQueue(app, eventId);
+                    message = online ? "已删除" : "已离线删除, 点刷新同步";
                 } catch (Exception e) {
                     message = "删除失败: " + e.getMessage();
                 }
@@ -96,7 +92,7 @@ public class CampWidgetProvider extends AppWidgetProvider {
 
     static void refreshNow(Context context) {
         try {
-            Api.refresh(context);
+            Api.sync(context);
         } catch (Exception ignored) {
         }
         updateAll(context);
@@ -120,7 +116,14 @@ public class CampWidgetProvider extends AppWidgetProvider {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
         SharedPreferences prefs = Api.prefs(context);
         String syncAt = prefs.getString(Api.KEY_SYNC, "");
-        views.setTextViewText(R.id.widget_status, syncAt.isEmpty() ? "未连接" : "已同步 " + syncAt);
+        int pending = Api.pendingCount(context);
+        if (pending > 0) {
+            views.setTextViewText(R.id.widget_status, "待同步 " + pending + " 条");
+            views.setTextColor(R.id.widget_status, 0xFFFF9166);
+        } else {
+            views.setTextViewText(R.id.widget_status, syncAt.isEmpty() ? "未连接" : "已同步 " + syncAt);
+            views.setTextColor(R.id.widget_status, 0xFF8FB0C9);
+        }
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPendingIntent(context));
 
         List<Row> rows = readRows(prefs.getString(Api.KEY_CACHE, ""));

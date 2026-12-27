@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -24,14 +25,25 @@ import java.util.Date;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 final class Api {
     static final String PREFS = "camp_calendar";
     static final String KEY_SERVER = "server_url";
     static final String KEY_CACHE = "calendar_json";
     static final String KEY_SYNC = "last_sync";
+    static final String KEY_OUTBOX = "outbox";
     static final int DISCOVERY_PORT = 8767;
     static final String DEFAULT_SERVER = "http://192.168.175.187:8766";
+
+    static class ApiException extends Exception {
+        final int status;
+
+        ApiException(int status, String message) {
+            super(message);
+            this.status = status;
+        }
+    }
 
     private Api() {
     }
@@ -108,11 +120,6 @@ final class Api {
         return discovered != null ? discovered : serverUrl(context);
     }
 
-    static void refresh(Context context) throws Exception {
-        resolveBase(context);
-        fetchState(context);
-    }
-
     private static String readAll(InputStream in) throws Exception {
         BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
         StringBuilder sb = new StringBuilder();
@@ -135,7 +142,7 @@ final class Api {
         String text = stream != null ? readAll(stream) : "";
         conn.disconnect();
         if (status != 200) {
-            throw new IllegalStateException("HTTP " + status);
+            throw new ApiException(status, "HTTP " + status);
         }
         new JSONObject(text);
         prefs(context).edit()
@@ -145,7 +152,8 @@ final class Api {
         return text;
     }
 
-    private static JSONObject request(Context context, String method, String path, JSONObject body) throws Exception {
+    private static JSONObject request(Context context, String method, String path, JSONObject body)
+            throws Exception {
         String base = serverUrl(context);
         HttpURLConnection conn = (HttpURLConnection) new URL(base + path).openConnection();
         conn.setConnectTimeout(3500);
@@ -177,7 +185,7 @@ final class Api {
             obj.put("error", "HTTP " + status);
         }
         if (status >= 400 || !obj.optBoolean("ok", false)) {
-            throw new IllegalStateException(obj.optString("error", "HTTP " + status));
+            throw new ApiException(status, obj.optString("error", "HTTP " + status));
         }
         return obj;
     }
@@ -219,5 +227,252 @@ final class Api {
         } catch (Exception ignored) {
         }
         return null;
+    }
+
+    // ---------------- 离线 outbox 与本地缓存 ----------------
+
+    static JSONArray loadOutbox(Context context) {
+        String raw = prefs(context).getString(KEY_OUTBOX, "");
+        if (raw == null || raw.isEmpty()) {
+            return new JSONArray();
+        }
+        try {
+            return new JSONArray(raw);
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    static void saveOutbox(Context context, JSONArray outbox) {
+        prefs(context).edit().putString(KEY_OUTBOX, outbox.toString()).apply();
+    }
+
+    static int pendingCount(Context context) {
+        return loadOutbox(context).length();
+    }
+
+    private static String[] splitTime(String timeText) {
+        String text = timeText == null ? "" : timeText.trim();
+        text = text.replace("~", "-").replace("～", "-").replace("－", "-");
+        String start = text;
+        String end = null;
+        int dash = text.indexOf('-');
+        if (dash >= 0) {
+            start = text.substring(0, dash).trim();
+            end = text.substring(dash + 1).trim();
+        }
+        return new String[]{start, end};
+    }
+
+    static void applyLocalUpdate(Context context, int id, JSONObject patch) {
+        try {
+            String raw = prefs(context).getString(KEY_CACHE, "");
+            if (raw.isEmpty()) {
+                return;
+            }
+            JSONObject state = new JSONObject(raw);
+            JSONArray days = state.optJSONArray("days");
+            if (days == null) {
+                return;
+            }
+            for (int i = 0; i < days.length(); i++) {
+                JSONArray events = days.getJSONObject(i).optJSONArray("events");
+                if (events == null) {
+                    continue;
+                }
+                for (int j = 0; j < events.length(); j++) {
+                    JSONObject ev = events.getJSONObject(j);
+                    if (ev.optInt("id", -1) != id) {
+                        continue;
+                    }
+                    if (patch.has("title")) {
+                        ev.put("title", patch.optString("title"));
+                    }
+                    if (patch.has("time")) {
+                        String[] span = splitTime(patch.optString("time"));
+                        ev.put("start", span[0]);
+                        if (span[1] != null && !span[1].isEmpty()) {
+                            ev.put("end", span[1]);
+                        } else {
+                            ev.remove("end");
+                        }
+                    }
+                    if (patch.has("place")) {
+                        ev.put("place", patch.optString("place"));
+                    }
+                    if (patch.has("note")) {
+                        ev.put("note", patch.optString("note"));
+                    }
+                }
+            }
+            prefs(context).edit().putString(KEY_CACHE, state.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    static void applyLocalDelete(Context context, int id) {
+        try {
+            String raw = prefs(context).getString(KEY_CACHE, "");
+            if (raw.isEmpty()) {
+                return;
+            }
+            JSONObject state = new JSONObject(raw);
+            JSONArray days = state.optJSONArray("days");
+            if (days == null) {
+                return;
+            }
+            for (int i = 0; i < days.length(); i++) {
+                JSONObject day = days.getJSONObject(i);
+                JSONArray events = day.optJSONArray("events");
+                if (events == null) {
+                    continue;
+                }
+                JSONArray kept = new JSONArray();
+                for (int j = 0; j < events.length(); j++) {
+                    JSONObject ev = events.getJSONObject(j);
+                    if (ev.optInt("id", -1) != id) {
+                        kept.put(ev);
+                    }
+                }
+                day.put("events", kept);
+            }
+            prefs(context).edit().putString(KEY_CACHE, state.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void enqueue(Context context, String type, int id, JSONObject patch) {
+        try {
+            JSONArray outbox = loadOutbox(context);
+            JSONObject op = new JSONObject();
+            op.put("op_id", UUID.randomUUID().toString());
+            op.put("type", type);
+            op.put("event_id", id);
+            op.put("created_at", System.currentTimeMillis());
+            if (patch != null) {
+                op.put("patch", patch);
+            }
+            outbox.put(op);
+            saveOutbox(context, outbox);
+        } catch (Exception ignored) {
+        }
+    }
+
+    static void queueOfflineUpdate(Context context, int id, JSONObject patch) {
+        applyLocalUpdate(context, id, patch);
+        enqueue(context, "update", id, patch);
+    }
+
+    static void queueOfflineDelete(Context context, int id) {
+        applyLocalDelete(context, id);
+        enqueue(context, "delete", id, null);
+    }
+
+    static boolean isOfflineError(Exception e) {
+        if (e instanceof ApiException) {
+            return false;
+        }
+        return e instanceof IOException || e.getMessage() == null
+                || e.getMessage().toLowerCase(Locale.ROOT).contains("timeout")
+                || e.getMessage().toLowerCase(Locale.ROOT).contains("connect")
+                || e.getMessage().toLowerCase(Locale.ROOT).contains("host");
+    }
+
+    /** 上传 outbox -> 拉取最新 state; 离线时抛异常并保留未同步操作. */
+    static void sync(Context context) throws Exception {
+        resolveBase(context);
+        JSONArray outbox = loadOutbox(context);
+        int done = 0;
+        try {
+            while (done < outbox.length()) {
+                JSONObject op = outbox.getJSONObject(done);
+                String type = op.optString("type");
+                int id = op.optInt("event_id", -1);
+                if ("delete".equals(type)) {
+                    try {
+                        deleteEvent(context, id);
+                    } catch (ApiException e) {
+                        if (e.status != 404) {
+                            throw e;
+                        }
+                    }
+                } else {
+                    try {
+                        updateEvent(context, id, op.optJSONObject("patch"));
+                    } catch (ApiException e) {
+                        if (e.status == 404) {
+                            // 服务端已无此事件, 放弃这条离线更新避免队列卡死
+                            done++;
+                            continue;
+                        }
+                        throw e;
+                    }
+                }
+                done++;
+            }
+        } catch (Exception e) {
+            JSONArray rest = new JSONArray();
+            for (int i = done; i < outbox.length(); i++) {
+                rest.put(outbox.get(i));
+            }
+            saveOutbox(context, rest);
+            throw e;
+        }
+        if (outbox.length() > 0) {
+            saveOutbox(context, new JSONArray());
+        }
+        fetchState(context);
+    }
+
+    /** 在线编辑: 成功返回 true; 网络不可达时写本地缓存和 outbox 返回 false. */
+    static boolean updateOrQueue(Context context, int id, JSONObject patch) throws Exception {
+        try {
+            resolveBase(context);
+            updateEvent(context, id, patch);
+            try {
+                sync(context);
+            } catch (Exception ignored) {
+                try {
+                    fetchState(context);
+                } catch (Exception ignoredToo) {
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            if (!isOfflineError(e)) {
+                throw e;
+            }
+            queueOfflineUpdate(context, id, patch);
+            return false;
+        }
+    }
+
+    /** 在线删除: 成功返回 true; 网络不可达时写本地缓存和 outbox 返回 false. */
+    static boolean deleteOrQueue(Context context, int id) throws Exception {
+        try {
+            resolveBase(context);
+            try {
+                deleteEvent(context, id);
+            } catch (ApiException e) {
+                if (e.status != 404) {
+                    throw e;
+                }
+            }
+            try {
+                sync(context);
+            } catch (Exception ignored) {
+                try {
+                    fetchState(context);
+                } catch (Exception ignoredToo) {
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            if (!isOfflineError(e)) {
+                throw e;
+            }
+            queueOfflineDelete(context, id);
+            return false;
+        }
     }
 }

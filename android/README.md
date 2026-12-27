@@ -31,18 +31,24 @@ adb install -r android\build\camp-calendar-debug.apk
 - `GET /feed.ics` 动态生成 iCalendar
 - UDP 8767: 收到 `CAMP_DISCOVER` 回复 `{"ok":true,"ip":...,"port":...}`
 
-## 当前进度 (2026-12-27 保存点)
+## 当前进度 (2026-12-27 下午保存点)
 
 已完成并验证:
-- `POST /api/events/{id}` 已用手机 EditActivity 实测保存标题 (还原子 PC 端), 服务端日志 `[http] 192.168.58.55 "POST /api/events/34 HTTP/1.1" 200` (热点换网段后 UDP 发现自动切到新 IP)
-- 小组件已通过 vivo 桌面 `More kits -> 沟通日程 -> Add kit` 添加, 尺寸调整为 5x4 后一次显示 5 条日程
-- 编辑弹窗自动聚焦光标和键盘已截图确认
-- 小组件 `刷新` 按钮已验证: 手机从新热点 IP 拉取 `/api/state`, 新加的临时事件出现在小组件
-- 小组件 `删除` 按钮已验证: 点按后 `DELETE /api/events/40` 返回 200, 电脑端和小组件同步删除临时事件
-- 临时测试事件已清理; Android debug keystore 固定在 `android/debug.keystore`, 后续升级可直接 `adb install -r`
+- 编辑/删除: 点条目弹编辑面板 (光标+键盘自动弹出), 保存/删除走 `POST/DELETE /api/events/{id}`, 小组件每条右侧可直接点 `删除`
+- 热点换网段后 UDP 发现自动切到新 IP (`192.168.175.187` -> `192.168.58.187`), 无需手动改地址
+- 小组件尺寸 5x4, 一次显示 5 条日程; `刷新` 按钮可用
+- 离线编辑 + 刷新同步:
+  - 本地缓存 + SharedPreferences outbox (`update`/`delete` 操作队列)
+  - 电脑服务停掉时编辑/删除: 本地立即生效, 小组件标题显示 `待同步 N 条`, Toast 提示 `已离线保存/删除, 点刷新同步`
+  - 恢复服务后点 `刷新`: 依次回放 `DELETE /api/events/40` 和 `POST /api/events/38`, 拉取 `/api/state`, 电脑端和小组件一致, `待同步` 清空
+- SSE 实时自动刷新:
+  - 新增前台服务 `SyncService` (常驻通知 `沟通日程 - 实时同步已连接`), 连 `/api/stream`
+  - 电脑 `camp cal add/rm` 后手机小组件 1-3 秒内自动出现/消失, 不用碰手机
+  - 断线 3 秒重连, 重新 UDP 发现电脑
+- 临时测试事件已清理; debug keystore 固定为 `android/debug.keystore`, 后续 `adb install -r` 可直接覆盖安装 (vivo 会弹 `Continue installing` 需点一下或 adb 自动点)
 
 待做:
-- 离线本地缓存 + outbox 队列 + 点刷新/恢复连接双向同步 (UUID, rev, 删除墓碑)
-- SSE 后台自动刷新小组件 (目前靠 30 分钟周期/点刷新/编辑删除后刷新)
-- 语音按钮录音上传 + 电脑端语音识别/DeepSeek Agent (AI 删除不做重复确认)
-- 服务端 token 鉴权和上云部署
+- 语音按钮: 小组件加麦克风 -> 透明悬浮 Activity 录音 -> 上传 `/api/agent/voice` -> 电脑端语音识别 + DeepSeek Agent 直接增删改 (AI 删除不做多轮确认) -> 返回文字并 SSE 刷新小组件
+- 语音识别方案待定: 用户提到用 `目前 OpenClaw 的语音输入` (具体入口/API 待确认)
+- 服务端 token 鉴权、服务器部署 (Docker/Caddy HTTPS)
+- 关闭/卸载旧 KashCal / Syncthing-Fork / Notes Widget 等手机冗余 (可选)

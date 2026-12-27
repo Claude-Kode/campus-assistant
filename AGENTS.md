@@ -77,7 +77,7 @@ camp/
   processing/      业务编排: sync.py 全平台同步, homework.py 跨平台作业汇总
   output/          产出层: grid.py 课表渲染, exporter.py 导出, ical.py .ics 生成, mail.py 邮件
   hotspot/         热点日程服务: stdlib HTTP + SSE + mDNS (camp.local) + UDP 发现 (:8767) + 写接口 (POST/DELETE /api/events/{id}) + 手机端 PWA (static/index.html)
-android/           轻量原生 Android 小组件 App (纯 Java, 无 Gradle, aapt2/javac/d8/apksigner 手动构建, 见 android/README.md)
+android/           轻量原生 Android 小组件 App (纯 Java, 无 Gradle, aapt2/javac/d8/apksigner 手动构建, 见 android/README.md); 含本地缓存+outbox 离线编辑、UDP 发现、SSE 前台服务自动刷新
   solve/           AI 解题子系统: cache/validator/normalizer/bridge/usage/ocr
   task/            平台无关任务层: contracts/registry/store/selection/scheduler/artifacts/runner/verify
   adapters/<platform>/task_adapter.py 各平台深层任务适配器 (zhihuishu/uplus/chaoxing/duifene/xuetangx)

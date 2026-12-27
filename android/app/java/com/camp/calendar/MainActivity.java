@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
         render();
         refreshButton.setOnClickListener(v -> syncNow());
         findViewById(R.id.main_add_widget).setOnClickListener(v -> requestPinWidget());
+        SyncService.start(getApplicationContext());
         CampWidgetProvider.refreshAsync(getApplicationContext());
     }
 
@@ -57,7 +58,9 @@ public class MainActivity extends Activity {
     private void render() {
         String url = Api.serverUrl(this);
         String syncAt = Api.prefs(this).getString(Api.KEY_SYNC, "未同步");
-        serverInfo.setText("服务器: " + url + "  ·  上次同步: " + syncAt);
+        int pending = Api.pendingCount(this);
+        serverInfo.setText("服务器: " + url + "  ·  上次同步: " + syncAt
+                + (pending > 0 ? "  ·  待同步 " + pending + " 条" : ""));
         StringBuilder sb = new StringBuilder();
         List<CampWidgetProvider.Row> rows = CampWidgetProvider.readRows(
                 Api.prefs(this).getString(Api.KEY_CACHE, ""));
@@ -82,7 +85,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             String error = null;
             try {
-                Api.refresh(getApplicationContext());
+                Api.sync(getApplicationContext());
             } catch (Exception e) {
                 error = e.getMessage();
             }
@@ -92,8 +95,16 @@ public class MainActivity extends Activity {
                 refreshButton.setEnabled(true);
                 refreshButton.setAlpha(1.0f);
                 render();
-                Toast.makeText(this, errorText == null ? "已同步" : "同步失败: " + errorText,
-                        Toast.LENGTH_SHORT).show();
+                int pending = Api.pendingCount(this);
+                String message;
+                if (errorText == null) {
+                    message = "已同步";
+                } else if (pending > 0) {
+                    message = "离线, 还有 " + pending + " 条待同步";
+                } else {
+                    message = "同步失败: " + errorText;
+                }
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
             });
         }).start();
     }

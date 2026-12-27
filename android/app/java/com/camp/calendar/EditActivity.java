@@ -108,24 +108,23 @@ public class EditActivity extends Activity {
         setBusy(true);
         new Thread(() -> {
             String error = null;
+            Boolean online = null;
             try {
-                Api.resolveBase(getApplicationContext());
-                Api.updateEvent(getApplicationContext(), eventId, patch);
-                try {
-                    Api.fetchState(getApplicationContext());
-                } catch (Exception ignored) {
-                }
+                online = Api.updateOrQueue(getApplicationContext(), eventId, patch);
             } catch (Exception e) {
                 error = e.getMessage();
             }
             CampWidgetProvider.updateAll(getApplicationContext());
             final String errorText = error;
+            final Boolean onlineFlag = online;
             runOnUiThread(() -> {
                 if (errorText != null) {
                     setBusy(false);
                     Toast.makeText(this, "保存失败: " + errorText, Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,
+                            Boolean.TRUE.equals(onlineFlag) ? "已保存" : "已离线保存, 点刷新同步",
+                            Toast.LENGTH_SHORT).show();
                     finish();
                 }
             });
@@ -136,24 +135,23 @@ public class EditActivity extends Activity {
         setBusy(true);
         new Thread(() -> {
             String error = null;
+            Boolean online = null;
             try {
-                Api.resolveBase(getApplicationContext());
-                Api.deleteEvent(getApplicationContext(), eventId);
-                try {
-                    Api.fetchState(getApplicationContext());
-                } catch (Exception ignored) {
-                }
+                online = Api.deleteOrQueue(getApplicationContext(), eventId);
             } catch (Exception e) {
                 error = e.getMessage();
             }
             CampWidgetProvider.updateAll(getApplicationContext());
             final String errorText = error;
+            final Boolean onlineFlag = online;
             runOnUiThread(() -> {
                 if (errorText != null) {
                     setBusy(false);
                     Toast.makeText(this, "删除失败: " + errorText, Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(this, "已删除", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,
+                            Boolean.TRUE.equals(onlineFlag) ? "已删除" : "已离线删除, 点刷新同步",
+                            Toast.LENGTH_SHORT).show();
                     finish();
                 }
             });
