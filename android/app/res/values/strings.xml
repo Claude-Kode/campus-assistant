@@ -55,8 +55,6 @@
 
     <string name="main_sync">Sync</string>
     <string name="menu_more">More</string>
-    <string name="menu_prev_month">Previous month</string>
-    <string name="menu_next_month">Next month</string>
     <string name="main_add_widget">Add Widget</string>
     <string name="main_widget_days">Widget Days: %1$d</string>
     <string name="menu_light_mode">Switch to Light</string>

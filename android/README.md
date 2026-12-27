@@ -1,6 +1,10 @@
-# Camp Calendar Android 小组件
+# Camp Calendar
 
-轻量原生 App + 桌面小组件, 源码在 `android/app`. 手机端不内置 AI/ASR, 只通过热点 HTTP 连接电脑的 `camp hotspot` 服务. 应用名 `Camp Calendar`, 界面文案全部为英文.
+轻量原生 Android 日历 + 桌面小组件, 纯 Java, 无 Gradle / 无第三方库依赖; 源码在 `app/` (独立仓库根目录) 或 `android/app/` (campus-assistant 仓库). 应用名 `Camp Calendar`, 界面文案全部为英文.
+
+- 独立仓库: https://github.com/Claude-Kode/camp-calendar
+- 离线工具: 不谈语音识别 (需要电脑端 DeepSeek ASR + Agent), 日历, 节日, 主题, 小组件, 时间管理, 新增/编辑/删除全部离线可用; 本地缓存 + outbox, 连接电脑端热点服务 `camp hotspot` (companion repo: https://github.com/Claude-Kode/campus-assistant) 后自动同步.
+- 手机端不内置 AI/ASR, 语音识别只通过热点 HTTP 把 WAV 上传电脑处理.
 
 ## 当前功能
 
@@ -18,12 +22,17 @@
   - 点标题/同步状态区或空白区 -> 进入 App 主页 (`MainActivity`); 事件行仍进入编辑面板, 各按钮仍各司其职
 - App 内日历 (主页 `MainActivity`, 已重新设计):
   - 自定义 `CalendarView` 月历: 周一开始的 7x6 网格, 周末和节日用强调色, 节日名显示在日期格子里, 有日程的日期下方显示圆点 (最多 3 个), 今天为实心圆, 选中日期有高亮底
-  - 月份切换: 在月历上左右滑动 (或点 `‹` / `›`) 切换月份, 带滑动+淡入淡出过渡动画; 点 `Today` 回到今天; 点某天在下方以淡入上移动画显示该日活动预览/日程卡片, 点卡片进入编辑面板
+  - 月份切换: 在月历上左右滑动切换月份 (带滑动+淡入淡出过渡动画), 原来的左右箭头按钮已去掉; 点 `Today` 回到今天; 点某天在下方以淡入上移动画显示该日活动预览/日程卡片, 点卡片进入编辑面板
   - 全屏时间管理: 在日历页滑到底部继续上滑 (或点底部 `Swipe up for Time Management` 提示条) 会以 "日历页缩小淡出 + 时间管理页从底部滑入" 的动画全屏进入 `Time Management`; 顶部有向下箭头返回, 在时间管理页顶部下滑也可收起 (反向动画)
-  - 时间管理页: 左侧整点刻度 (08:00-22:00, 按当天最早/最晚日程自动扩展) + 横向分隔线 + 今天当前时间指示线 (强调色圆点+横线); 日程按开始/结束时间定位成块状卡片 (最小 52dp, 短日程自动隐藏地点行), 进入时卡片逐个淡入上移; 右下角橙色渐变 `+` 悬浮按钮新建日程
-  - 新建日程: 点 `+` 打开 `New Event` 面板 (日期固定为当前选中日期, 标题/时间/地点/备注, 无 Delete 按钮), `Save` 调用 `POST /api/events` 直接写入电脑端 `calendar.json`, 成功后 `Api.sync` 刷新缓存并自动更新日历圆点、时间管理块和小组件; 新建/修改/删除后时间管理页保持全屏并实时重建
+  - 时间管理页: 不再使用时间轴/整点刻度, 直接按开始时间排序显示紧凑卡片列表 (第一行 `时间 + 标题`, 第二行地点/备注, 卡片高度 wrap_content + 8dp 间距); 左右滑动切换日期 (左滑下一天, 右滑上一天, 带滑动+淡入动画, 顶部日期和日历页选中日期同步更新); 右下角橙色渐变 `+` 悬浮按钮新建当前选中日期的日程
+  - 新建日程: 点 `+` 打开 `New Event` 面板 (日期固定为当前选中日期, 标题/时间/地点/备注, 无 Delete 按钮), `Save` 在线时调用 `POST /api/events` 写入电脑端 `calendar.json` 并刷新缓存, 离线时保存到本地并进入待同步队列; 新建/修改/删除后时间管理页保持全屏并实时重建
+  - 离线可用: 不谈语音识别 (需要电脑 DeepSeek), 日历/节日/主题/小组件/编辑/时间管理全部可离线使用:
+    - 本地缓存 (`calendar_json`) 作为展示数据源; 首次离线且没有缓存时自动生成今天起 60 天的空本地日历
+    - 离线新增: 生成负数临时 id 的本地日程, 压入 outbox 的 `create` 操作; 编辑/删除这种临时日程直接改/移除对应 `create` 操作, 不产生多余队列
+    - 离线编辑/删除已同步过的服务端日程: 仍走 outbox 的 `update` / `delete` 操作
+    - 恢复连接 (点 Sync 或 SSE 触发): 先按顺序回放 outbox (`create` 调 `POST /api/events` 拿真实 id 替换本地临时 id 并改写后续引用, 再处理 update/delete), 最后拉 `/api/state` 覆盖缓存; 中途离线则保留剩余操作
   - 视觉重做 (深/浅两套): 屏幕和卡片使用柔和渐变 + 阴影; 顶部为橙色日历徽标 + `Camp Calendar` + 状态行 (`● Synced HH:mm`, 绿点/琥珀点/灰点), 右上角只保留带麦克风图标的橙色渐变 `Voice` 胶囊和圆形 `⋮` 按钮
-  - 月历卡片: 左上大号月份 + 字距拉开的年份, 圆形图标箭头和带底色的 `Today`; 选中日期为实心强调色圆角块 (深色文字), 今天为强调色描边圆环, 周末/节日用强调色, 节日小字与日程圆点在选中格内自动反色
+  - 月历卡片: 左上大号月份 + 字距拉开的年份, 右上带底色的 `Today`; 选中日期为实心强调色圆角块 (深色文字), 今天为强调色描边圆环, 周末/节日用强调色, 节日小字与日程圆点在选中格内自动反色
   - 选中日期区: 左侧大号日期数字 (`27`) + 星期/月份两行, 右侧节日胶囊标签; 下方日程为渐变圆角卡片 (强调色竖条 + 时间/标题/地点 + 右侧箭头), 空日期显示同款空状态卡片
   - `⋮` 菜单是自定义 `PopupWindow` (`popup_menu.xml`): 圆角卡片 + 强调色矢量图标 + 分隔线, 包含 `Sync` / `Switch to Light`|`Switch to Dark` / `Widget Days: N` / `Add Widget`, 不再使用系统默认灰色菜单
   - `Widget Days` 弹窗: 顶部 `7 days` / `14 days` 分段选择 (选中项高亮, 随滚轮联动) + 圆角卡片内的 `NumberPicker` 滚轮
@@ -32,9 +41,9 @@
   - App 拉取 `/api/state?days=60` (服务端上限 60 天), 主页日历圆点和日程卡片使用完整 60 天缓存; 小组件读取同一份缓存但只渲染前 `Api.widgetDays()` 天 (7-14)
 - 单击某条日程 -> 弹出悬浮 `Edit Event` 编辑面板 (Title / Time / Place / Note, 聚焦输入框强调色描边), 输入框自动聚焦并弹出光标和键盘; 可 `Save` 或 `Delete` (删除不做额外确认), 右上角 `✕` 关闭
 - 离线编辑 + 刷新同步:
-  - 本地缓存 + SharedPreferences outbox (`update` / `delete` 操作队列)
-  - 电脑服务停掉时编辑/删除: 本地立即生效, 标题栏显示橙色 `N pending`, Toast 提示 `Saved offline, tap Sync to upload` / `Deleted offline, tap Sync to upload`
-  - 点 `Sync` 或恢复服务后: 依次回放 outbox 请求 (`POST /api/events/{id}`, `DELETE /api/events/{id}`), 再拉取 `/api/state`, 清空待同步
+  - 本地缓存 + SharedPreferences outbox (`create` / `update` / `delete` 操作队列)
+  - 电脑服务停掉时: 新增/编辑/删除都在本地立即生效, 标题栏显示橙色 `N pending`; 新增显示 `Saved offline, tap Sync to upload`, 编辑/删除已同步日程显示 `Saved/Deleted offline, tap Sync to upload`, 本地临时日程编辑/删除显示 `Saved` / `Deleted`
+  - 点 `Sync` 或恢复服务后: 依次回放 outbox 请求 (`POST /api/events`, `POST /api/events/{id}`, `DELETE /api/events/{id}`), 把离线新建的临时 id 替换成服务端真实 id, 再拉取 `/api/state`, 清空待同步
 - SSE 自动刷新: 前台服务 `SyncService` 连 `/api/stream`, 电脑改日程后 1-3 秒内自动刷新小组件; 断线 3 秒重连
 - UDP 自动发现: 向 8767 广播 `CAMP_DISCOVER`, 电脑回复当前 IP/端口; 热点换网段后自动切换, 不用手动改地址
 - 语音 + AI (全部无弹窗, 不跳 App 页面; 旧的 `VoiceActivity` 悬浮弹窗已删除):

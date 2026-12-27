@@ -14,7 +14,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -34,7 +33,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
@@ -72,9 +70,8 @@ public class MainActivity extends Activity {
     private SwipeScrollView calendarScroll;
     private FrameLayout timelineScreen;
     private SwipeScrollView timelineScroll;
-    private FrameLayout timelineCanvas;
+    private LinearLayout timelineList;
     private FrameLayout timelineAdd;
-    private TimelineGrid timelineGrid;
     private TextView timelineSubtitle;
     private TextView timelineHoliday;
     private TextView timelineEmpty;
@@ -84,6 +81,7 @@ public class MainActivity extends Activity {
     private boolean lightTheme;
     private boolean syncing;
     private boolean monthAnimating;
+    private boolean timelineAnimating;
     private boolean timelineOpen;
     private VoiceRecorder appRecorder;
     private boolean appUploading;
@@ -118,9 +116,8 @@ public class MainActivity extends Activity {
         calendarScroll = findViewById(R.id.calendar_scroll);
         timelineScreen = findViewById(R.id.timeline_screen);
         timelineScroll = findViewById(R.id.timeline_scroll);
-        timelineCanvas = findViewById(R.id.timeline_canvas);
+        timelineList = findViewById(R.id.timeline_list);
         timelineAdd = findViewById(R.id.timeline_add);
-        timelineGrid = findViewById(R.id.timeline_grid);
         timelineSubtitle = findViewById(R.id.timeline_subtitle);
         timelineHoliday = findViewById(R.id.timeline_holiday);
         timelineEmpty = findViewById(R.id.timeline_empty);
@@ -128,8 +125,6 @@ public class MainActivity extends Activity {
 
         calendarView.setOnDateSelectedListener(date -> selectDate(date));
         calendarView.setOnMonthSwipeListener(direction -> shiftMonthAnimated(direction));
-        findViewById(R.id.cal_prev).setOnClickListener(v -> shiftMonthAnimated(-1));
-        findViewById(R.id.cal_next).setOnClickListener(v -> shiftMonthAnimated(1));
         findViewById(R.id.cal_today).setOnClickListener(v -> selectDate(today));
         findViewById(R.id.main_overflow).setOnClickListener(this::showOverflowMenu);
         timelineHint.setOnClickListener(v -> openTimeline());
@@ -138,6 +133,9 @@ public class MainActivity extends Activity {
 
         calendarScroll.setOnEdgeSwipeListener(() -> openTimeline(), null);
         timelineScroll.setOnEdgeSwipeListener(null, () -> closeTimeline());
+        // 时间管理页左右滑: 左滑下一天, 右滑上一天
+        timelineScroll.setOnHorizontalSwipeListener(
+                () -> shiftSelectedDay(1), () -> shiftSelectedDay(-1));
 
         voiceButton.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
@@ -608,6 +606,40 @@ public class MainActivity extends Activity {
         startActivity(intent);
     }
 
+    private void shiftSelectedDay(int delta) {
+        if (timelineAnimating) {
+            return;
+        }
+        timelineAnimating = true;
+        final float dx = dp(28);
+        final float outX = delta > 0 ? -dx : dx;
+        final float inX = -outX;
+        timelineScroll.animate().cancel();
+        timelineSubtitle.animate().cancel();
+        timelineScroll.animate().translationX(outX).alpha(0f).setDuration(110)
+                .setInterpolator(new AccelerateInterpolator())
+                .withEndAction(() -> {
+                    selectedDate = selectedDate.plusDays(delta);
+                    currentMonth = YearMonth.from(selectedDate);
+                    renderCalendar();
+                    renderDay();
+                    renderTimeline(true);
+                    timelineSubtitle.setText(selectedDate.format(
+                            DateTimeFormatter.ofPattern("EEEE · MMMM d, yyyy", Locale.ENGLISH)));
+                    timelineSubtitle.setAlpha(0f);
+                    timelineSubtitle.animate().alpha(1f).setDuration(180)
+                            .setInterpolator(new DecelerateInterpolator()).start();
+                    timelineScroll.setTranslationX(inX);
+                    timelineScroll.setAlpha(0f);
+                    timelineScroll.animate().translationX(0f).alpha(1f).setDuration(200)
+                            .setInterpolator(new DecelerateInterpolator())
+                            .withEndAction(() -> {
+                                timelineAnimating = false;
+                                timelineScroll.setTranslationX(0f);
+                            }).start();
+                }).start();
+    }
+
     private static int toMinutes(String hhmm) {
         if (hhmm == null) {
             return -1;
@@ -628,9 +660,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static int nowMinutes() {
-        LocalTime now = LocalTime.now();
-        return now.getHour() * 60 + now.getMinute();
+    /** 排序用: 没有开始时间的日程排到最后. */
+    private static int sortMinutes(Event e) {
+        int start = toMinutes(e.start);
+        return start < 0 ? 24 * 60 : start;
     }
 
     private void renderTimeline(boolean resetScroll) {
@@ -643,14 +676,11 @@ public class MainActivity extends Activity {
             timelineHoliday.setText(holiday);
             timelineHoliday.setVisibility(View.VISIBLE);
         }
-        for (View v : timelineCardViews) {
-            timelineCanvas.removeView(v);
-        }
+        timelineList.removeAllViews();
         timelineCardViews.clear();
         List<Event> list = eventsByDate.get(selectedDate.toString());
         if (list == null || list.isEmpty()) {
             timelineEmpty.setVisibility(View.VISIBLE);
-            timelineGrid.setRange(8, 22, selectedDate.equals(today), nowMinutes());
             if (resetScroll) {
                 timelineScroll.post(() -> {
                     if (timelineOpen) {
@@ -661,45 +691,11 @@ public class MainActivity extends Activity {
             return;
         }
         timelineEmpty.setVisibility(View.GONE);
-        int earliest = Integer.MAX_VALUE;
-        int latest = Integer.MIN_VALUE;
-        int[] starts = new int[list.size()];
-        int[] ends = new int[list.size()];
-        for (int i = 0; i < list.size(); i++) {
-            Event e = list.get(i);
-            int start = toMinutes(e.start);
-            if (start < 0) {
-                start = 8 * 60;
-            }
-            int end = toMinutes(e.end);
-            if (end <= start) {
-                end = start + 45;
-            }
-            starts[i] = start;
-            ends[i] = end;
-            if (start < earliest) {
-                earliest = start;
-            }
-            if (end > latest) {
-                latest = end;
-            }
-        }
-        int startHour = Math.max(0, Math.min(8, earliest / 60));
-        int endHour = Math.min(24, Math.max(22, (int) Math.ceil(latest / 60.0)));
-        if (endHour <= startHour) {
-            endHour = startHour + 1;
-        }
-        timelineGrid.setRange(startHour, endHour, selectedDate.equals(today), nowMinutes());
-        final float hourHeight = TimelineGrid.HOUR_HEIGHT_DP * dp();
-        final float pxPerMin = hourHeight / 60f;
+        List<Event> sorted = new ArrayList<>(list);
+        sorted.sort((a, b) -> Integer.compare(sortMinutes(a), sortMinutes(b)));
         LayoutInflater inflater = LayoutInflater.from(this);
-        for (int i = 0; i < list.size(); i++) {
-            Event e = list.get(i);
-            int start = starts[i];
-            int end = ends[i];
-            int top = (int) ((start - startHour * 60) * pxPerMin) + dp(3);
-            int height = Math.max(dp(52), (int) ((end - start) * pxPerMin) - dp(6));
-            View card = inflater.inflate(R.layout.item_timeline_event, timelineCanvas, false);
+        for (Event e : sorted) {
+            View card = inflater.inflate(R.layout.item_timeline_event, timelineList, false);
             TextView time = card.findViewById(R.id.tl_time);
             TextView title = card.findViewById(R.id.tl_title);
             TextView meta = card.findViewById(R.id.tl_meta);
@@ -709,34 +705,22 @@ public class MainActivity extends Activity {
             }
             time.setText(span);
             title.setText(e.title);
-            if (e.meta.isEmpty() || height < dp(72)) {
+            if (e.meta.isEmpty()) {
                 meta.setVisibility(View.GONE);
             } else {
                 meta.setText(e.meta);
                 meta.setVisibility(View.VISIBLE);
             }
-            if (height < dp(72)) {
-                card.setPadding(dp(10), dp(6), dp(10), dp(6));
-            }
             final int eventId = e.id;
             card.setOnClickListener(v -> openEditor(eventId));
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, height);
-            lp.gravity = Gravity.TOP;
-            lp.setMargins(dp(60), top, dp(12), 0);
-            timelineCanvas.addView(card, lp);
+            timelineList.addView(card);
             timelineCardViews.add(card);
         }
         if (resetScroll) {
-            final int startHourFinal = startHour;
-            final int earliestFinal = earliest;
             timelineScroll.post(() -> {
-                if (!timelineOpen) {
-                    return;
+                if (timelineOpen) {
+                    timelineScroll.scrollTo(0, 0);
                 }
-                int hour = Math.max(startHourFinal, earliestFinal / 60);
-                int target = Math.max(0, (int) ((hour - startHourFinal - 0.5f) * hourHeight));
-                timelineScroll.scrollTo(0, target);
             });
         }
     }

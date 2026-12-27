@@ -20,6 +20,7 @@ import java.net.NetworkInterface;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Enumeration;
@@ -422,6 +423,244 @@ final class Api {
         enqueue(context, "delete", id, null);
     }
 
+    // ---------------- 离线新建 (本地临时负数 id) ----------------
+
+    private static JSONObject newLocalDay(LocalDate date, boolean isToday) throws Exception {
+        JSONObject day = new JSONObject();
+        day.put("date", date.toString());
+        day.put("month", date.getMonthValue());
+        day.put("day", date.getDayOfMonth());
+        day.put("is_today", isToday);
+        day.put("events", new JSONArray());
+        return day;
+    }
+
+    /** 没有服务端缓存时用今天起 60 天搭一个空本地日历, 让离线也能新增/查看日程. */
+    static JSONObject ensureLocalState(Context context) {
+        JSONObject state = null;
+        try {
+            String raw = prefs(context).getString(KEY_CACHE, "");
+            if (raw != null && !raw.isEmpty()) {
+                state = new JSONObject(raw);
+            }
+        } catch (Exception ignored) {
+        }
+        if (state != null && state.optJSONArray("days") != null) {
+            return state;
+        }
+        state = new JSONObject();
+        try {
+            LocalDate start = LocalDate.now();
+            state.put("ok", true);
+            state.put("today", start.toString());
+            JSONArray days = new JSONArray();
+            for (int i = 0; i < 60; i++) {
+                days.put(newLocalDay(start.plusDays(i), i == 0));
+            }
+            state.put("days", days);
+        } catch (Exception ignored) {
+        }
+        return state;
+    }
+
+    private static JSONObject findDay(JSONObject state, String date) {
+        JSONArray days = state.optJSONArray("days");
+        if (days == null) {
+            return null;
+        }
+        for (int i = 0; i < days.length(); i++) {
+            JSONObject day = days.optJSONObject(i);
+            if (day != null && date.equals(day.optString("date", ""))) {
+                return day;
+            }
+        }
+        return null;
+    }
+
+    private static JSONArray dayEvents(JSONObject state, String date) throws Exception {
+        JSONObject day = findDay(state, date);
+        if (day == null) {
+            LocalDate d = LocalDate.parse(date);
+            day = newLocalDay(d, d.equals(LocalDate.now()));
+            JSONArray days = state.optJSONArray("days");
+            if (days == null) {
+                days = new JSONArray();
+                state.put("days", days);
+            }
+            days.put(day);
+            List<JSONObject> list = new ArrayList<>();
+            for (int i = 0; i < days.length(); i++) {
+                JSONObject item = days.optJSONObject(i);
+                if (item != null) {
+                    list.add(item);
+                }
+            }
+            list.sort((a, b) -> a.optString("date", "").compareTo(b.optString("date", "")));
+            JSONArray sorted = new JSONArray();
+            for (JSONObject item : list) {
+                sorted.put(item);
+            }
+            state.put("days", sorted);
+        }
+        JSONArray events = day.optJSONArray("events");
+        if (events == null) {
+            events = new JSONArray();
+            day.put("events", events);
+        }
+        return events;
+    }
+
+    private static void saveLocalState(Context context, JSONObject state) {
+        prefs(context).edit().putString(KEY_CACHE, state.toString()).apply();
+    }
+
+    private static int nextTempId(JSONObject state) {
+        int id = -(int) (System.currentTimeMillis() % 1000000L) - 1;
+        JSONArray days = state.optJSONArray("days");
+        if (days != null) {
+            for (int i = 0; i < days.length(); i++) {
+                JSONObject day = days.optJSONObject(i);
+                JSONArray events = day == null ? null : day.optJSONArray("events");
+                if (events == null) {
+                    continue;
+                }
+                for (int j = 0; j < events.length(); j++) {
+                    JSONObject ev = events.optJSONObject(j);
+                    if (ev != null && ev.optInt("id", 0) == id) {
+                        id--;
+                    }
+                }
+            }
+        }
+        return id;
+    }
+
+    /** 离线新增: 写入本地缓存 (负数临时 id) 并压入 outbox 的 create 操作. */
+    private static void queueOfflineCreate(Context context, JSONObject body) {
+        try {
+            JSONObject state = ensureLocalState(context);
+            int tempId = nextTempId(state);
+            String date = body.optString("date", "");
+            String[] span = splitTime(body.optString("time", ""));
+            JSONObject ev = new JSONObject();
+            ev.put("id", tempId);
+            ev.put("title", body.optString("title", ""));
+            ev.put("start", span[0]);
+            if (span[1] != null && !span[1].isEmpty()) {
+                ev.put("end", span[1]);
+            }
+            ev.put("place", body.optString("place", ""));
+            ev.put("note", body.optString("note", ""));
+            ev.put("kind", "event");
+            JSONArray events = dayEvents(state, date);
+            events.put(ev);
+            JSONObject day = findDay(state, date);
+            if (day != null) {
+                List<JSONObject> list = new ArrayList<>();
+                for (int i = 0; i < events.length(); i++) {
+                    JSONObject item = events.optJSONObject(i);
+                    if (item != null) {
+                        list.add(item);
+                    }
+                }
+                list.sort((a, b) -> a.optString("start", "").compareTo(b.optString("start", "")));
+                JSONArray sorted = new JSONArray();
+                for (JSONObject item : list) {
+                    sorted.put(item);
+                }
+                day.put("events", sorted);
+            }
+            saveLocalState(context, state);
+
+            JSONArray outbox = loadOutbox(context);
+            JSONObject op = new JSONObject();
+            op.put("op_id", UUID.randomUUID().toString());
+            op.put("type", "create");
+            op.put("temp_id", tempId);
+            op.put("event", body);
+            op.put("created_at", System.currentTimeMillis());
+            outbox.put(op);
+            saveOutbox(context, outbox);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 本地临时日程被编辑时, 直接改 outbox 里待上传的 create 内容. */
+    private static void updatePendingCreate(Context context, int tempId, JSONObject patch) {
+        try {
+            JSONArray outbox = loadOutbox(context);
+            for (int i = 0; i < outbox.length(); i++) {
+                JSONObject op = outbox.optJSONObject(i);
+                if (op == null || !"create".equals(op.optString("type"))
+                        || op.optInt("temp_id", 0) != tempId) {
+                    continue;
+                }
+                JSONObject ev = op.optJSONObject("event");
+                if (ev == null) {
+                    ev = new JSONObject();
+                    op.put("event", ev);
+                }
+                for (String key : new String[]{"title", "time", "place", "note"}) {
+                    if (patch.has(key)) {
+                        ev.put(key, patch.optString(key));
+                    }
+                }
+                saveOutbox(context, outbox);
+                return;
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 本地临时日程被删除时, 移除对应的待上传 create 操作. */
+    private static void removePendingCreate(Context context, int tempId) {
+        try {
+            JSONArray outbox = loadOutbox(context);
+            JSONArray kept = new JSONArray();
+            for (int i = 0; i < outbox.length(); i++) {
+                JSONObject op = outbox.optJSONObject(i);
+                if (op == null) {
+                    continue;
+                }
+                boolean isTempCreate = "create".equals(op.optString("type"))
+                        && op.optInt("temp_id", 0) == tempId;
+                if (!isTempCreate && op.optInt("event_id", 0) != tempId) {
+                    kept.put(op);
+                }
+            }
+            saveOutbox(context, kept);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 离线新建的临时 id 上传成功后, 把本地缓存里的 id 换成服务端真实 id. */
+    private static void replaceTempId(Context context, int tempId, int newId) {
+        try {
+            String raw = prefs(context).getString(KEY_CACHE, "");
+            if (raw == null || raw.isEmpty()) {
+                return;
+            }
+            JSONObject state = new JSONObject(raw);
+            JSONArray days = state.optJSONArray("days");
+            if (days != null) {
+                for (int i = 0; i < days.length(); i++) {
+                    JSONArray events = days.getJSONObject(i).optJSONArray("events");
+                    if (events == null) {
+                        continue;
+                    }
+                    for (int j = 0; j < events.length(); j++) {
+                        JSONObject ev = events.getJSONObject(j);
+                        if (ev.optInt("id", 0) == tempId) {
+                            ev.put("id", newId);
+                        }
+                    }
+                }
+            }
+            saveLocalState(context, state);
+        } catch (Exception ignored) {
+        }
+    }
+
     static boolean isOfflineError(Exception e) {
         if (e instanceof ApiException) {
             return false;
@@ -441,7 +680,39 @@ final class Api {
             while (done < outbox.length()) {
                 JSONObject op = outbox.getJSONObject(done);
                 String type = op.optString("type");
+                if ("create".equals(type)) {
+                    int tempId = op.optInt("temp_id", 0);
+                    JSONObject body = op.optJSONObject("event");
+                    if (body == null) {
+                        body = new JSONObject();
+                    }
+                    JSONObject resp = createEvent(context, body);
+                    JSONObject created = resp.optJSONObject("event");
+                    int newId = created == null ? 0 : created.optInt("id", 0);
+                    if (newId > 0 && tempId != 0) {
+                        replaceTempId(context, tempId, newId);
+                        for (int k = done + 1; k < outbox.length(); k++) {
+                            JSONObject later = outbox.optJSONObject(k);
+                            if (later == null) {
+                                continue;
+                            }
+                            if (later.optInt("event_id", 0) == tempId) {
+                                later.put("event_id", newId);
+                            }
+                            if ("create".equals(later.optString("type"))
+                                    && later.optInt("temp_id", 0) == tempId) {
+                                later.put("temp_id", newId);
+                            }
+                        }
+                    }
+                    done++;
+                    continue;
+                }
                 int id = op.optInt("event_id", -1);
+                if (id < 0) {
+                    done++;
+                    continue;
+                }
                 if ("delete".equals(type)) {
                     try {
                         deleteEvent(context, id);
@@ -478,8 +749,37 @@ final class Api {
         fetchState(context);
     }
 
+    /** 新建日程: 在线成功返回 true; 离线时写入本地临时日程和 outbox 返回 false. */
+    static boolean createOrQueue(Context context, JSONObject body) throws Exception {
+        try {
+            resolveBase(context);
+            createEvent(context, body);
+            try {
+                sync(context);
+            } catch (Exception ignored) {
+                try {
+                    fetchState(context);
+                } catch (Exception ignoredToo) {
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            if (!isOfflineError(e)) {
+                throw e;
+            }
+            queueOfflineCreate(context, body);
+            return false;
+        }
+    }
+
     /** 在线编辑: 成功返回 true; 网络不可达时写本地缓存和 outbox 返回 false. */
     static boolean updateOrQueue(Context context, int id, JSONObject patch) throws Exception {
+        if (id < 0) {
+            // 还没上传过的本地临时日程: 改本地缓存和待上传 create 的内容即可
+            applyLocalUpdate(context, id, patch);
+            updatePendingCreate(context, id, patch);
+            return true;
+        }
         try {
             resolveBase(context);
             updateEvent(context, id, patch);
@@ -503,6 +803,11 @@ final class Api {
 
     /** 在线删除: 成功返回 true; 网络不可达时写本地缓存和 outbox 返回 false. */
     static boolean deleteOrQueue(Context context, int id) throws Exception {
+        if (id < 0) {
+            applyLocalDelete(context, id);
+            removePendingCreate(context, id);
+            return true;
+        }
         try {
             resolveBase(context);
             try {

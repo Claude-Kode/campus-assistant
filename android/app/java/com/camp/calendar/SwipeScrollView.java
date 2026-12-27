@@ -13,6 +13,8 @@ public class SwipeScrollView extends ScrollView {
     private final float threshold;
     private Runnable onSwipeUp;
     private Runnable onSwipeDown;
+    private Runnable onSwipeLeft;
+    private Runnable onSwipeRight;
     private float downX;
     private float downY;
     private boolean consumed;
@@ -29,6 +31,12 @@ public class SwipeScrollView extends ScrollView {
     public void setOnEdgeSwipeListener(Runnable onSwipeUpAtBottom, Runnable onSwipeDownAtTop) {
         this.onSwipeUp = onSwipeUpAtBottom;
         this.onSwipeDown = onSwipeDownAtTop;
+    }
+
+    /** 左右滑回调: 手指左滑 (dx<0) 触发 onSwipeLeft, 右滑触发 onSwipeRight. */
+    public void setOnHorizontalSwipeListener(Runnable onSwipeLeft, Runnable onSwipeRight) {
+        this.onSwipeLeft = onSwipeLeft;
+        this.onSwipeRight = onSwipeRight;
     }
 
     @Override
@@ -50,6 +58,14 @@ public class SwipeScrollView extends ScrollView {
                         } else if (dy > 0 && getScrollY() <= 0 && onSwipeDown != null) {
                             consumed = true;
                             onSwipeDown.run();
+                        }
+                    } else if (Math.abs(dx) >= threshold * 0.85f && Math.abs(dx) > Math.abs(dy) * 1.4f) {
+                        if (dx < 0 && onSwipeLeft != null) {
+                            consumed = true;
+                            onSwipeLeft.run();
+                        } else if (dx > 0 && onSwipeRight != null) {
+                            consumed = true;
+                            onSwipeRight.run();
                         }
                     }
                 }

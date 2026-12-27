@@ -173,32 +173,10 @@
                             android:textSize="11sp" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:id="@+id/cal_prev"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:background="@drawable/icon_circle_bg"
-                        android:contentDescription="@string/menu_prev_month"
-                        android:padding="7dp"
-                        android:src="@drawable/ic_chevron_left"
-                        android:tint="?attr/campTextPrimary" />
-
-                    <ImageView
-                        android:id="@+id/cal_next"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_marginLeft="6dp"
-                        android:background="@drawable/icon_circle_bg"
-                        android:contentDescription="@string/menu_next_month"
-                        android:padding="7dp"
-                        android:src="@drawable/ic_chevron_right"
-                        android:tint="?attr/campTextPrimary" />
-
                     <TextView
                         android:id="@+id/cal_today"
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
-                        android:layout_marginLeft="8dp"
                         android:background="@drawable/accent_tint_bg"
                         android:gravity="center"
                         android:paddingLeft="12dp"
@@ -419,35 +397,37 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
-                android:overScrollMode="never"
-                android:paddingBottom="96dp">
+                android:overScrollMode="never">
 
-                <FrameLayout
-                    android:id="@+id/timeline_canvas"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <com.camp.calendar.TimelineGrid
-                        android:id="@+id/timeline_grid"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="18dp"
+                    android:paddingBottom="100dp">
 
                     <TextView
                         android:id="@+id/timeline_empty"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginLeft="62dp"
-                        android:layout_marginTop="18dp"
-                        android:layout_marginRight="14dp"
+                        android:layout_marginTop="6dp"
                         android:background="@drawable/event_card_bg"
                         android:gravity="center"
                         android:lineSpacingExtra="3dp"
-                        android:padding="18dp"
+                        android:padding="22dp"
                         android:text="@string/timeline_empty"
                         android:textColor="?attr/campTextSecondary"
                         android:textSize="13sp"
                         android:visibility="gone" />
-                </FrameLayout>
+
+                    <LinearLayout
+                        android:id="@+id/timeline_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
             </com.camp.calendar.SwipeScrollView>
         </LinearLayout>
 

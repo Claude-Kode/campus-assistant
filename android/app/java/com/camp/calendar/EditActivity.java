@@ -40,8 +40,9 @@ public class EditActivity extends Activity {
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
 
+        // 离线新建的本地日程暂用负数临时 id, 所以不能用 id<0 判断是否为新建
+        creating = !getIntent().hasExtra(CampWidgetProvider.EXTRA_EVENT_ID);
         eventId = getIntent().getIntExtra(CampWidgetProvider.EXTRA_EVENT_ID, -1);
-        creating = eventId < 0;
         editTitle = findViewById(R.id.edit_title);
         editTime = findViewById(R.id.edit_time);
         editPlace = findViewById(R.id.edit_place);
@@ -139,25 +140,25 @@ public class EditActivity extends Activity {
             setBusy(true);
             new Thread(() -> {
                 String error = null;
+                Boolean online = null;
                 try {
-                    Api.resolveBase(getApplicationContext());
-                    Api.createEvent(getApplicationContext(), body);
-                    try {
-                        Api.sync(getApplicationContext());
-                    } catch (Exception ignored) {
-                    }
+                    online = Api.createOrQueue(getApplicationContext(), body);
                 } catch (Exception e) {
                     error = e.getMessage();
                 }
                 CampWidgetProvider.updateAll(getApplicationContext());
                 final String errorText = error;
+                final Boolean onlineFlag = online;
                 runOnUiThread(() -> {
                     if (errorText != null) {
                         setBusy(false);
                         Toast.makeText(this, getString(R.string.toast_save_failed, errorText),
                                 Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(this, R.string.edit_added, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                Boolean.TRUE.equals(onlineFlag)
+                                        ? R.string.edit_added : R.string.toast_saved_offline,
+                                Toast.LENGTH_SHORT).show();
                         finish();
                     }
                 });
