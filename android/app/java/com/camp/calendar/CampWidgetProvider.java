@@ -128,6 +128,11 @@ public class CampWidgetProvider extends AppWidgetProvider {
         views.setInt(R.id.widget_refresh, "setBackgroundResource", Theme.widgetBtnBg(light));
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPendingIntent(context));
         views.setOnClickPendingIntent(R.id.widget_voice, voicePendingIntent(context));
+        // 点标题区或空白区进入 App 主页; 事件行仍打开编辑面板, 按钮仍各司其职
+        PendingIntent openApp = mainPendingIntent(context);
+        views.setOnClickPendingIntent(R.id.widget_header, openApp);
+        views.setOnClickPendingIntent(R.id.widget_empty, openApp);
+        views.setOnClickPendingIntent(R.id.widget_root, openApp);
         views.setTextViewText(R.id.widget_empty, syncAt.isEmpty()
                 ? context.getString(R.string.widget_empty_offline)
                 : context.getString(R.string.widget_empty_no_events));
@@ -233,6 +238,16 @@ public class CampWidgetProvider extends AppWidgetProvider {
         return PendingIntent.getBroadcast(
                 context,
                 3001,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static PendingIntent mainPendingIntent(Context context) {
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(
+                context,
+                5000,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }

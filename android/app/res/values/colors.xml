@@ -7,18 +7,18 @@
     <color name="orange">#F26430</color>
 
     <!-- 深色主题 (默认) -->
-    <color name="dark_screen_bg">#0F2438</color>
-    <color name="dark_bar_bg">#0B1D2E</color>
-    <color name="dark_dialog_bg">#142F48</color>
-    <color name="dark_input_bg">#0F2438</color>
-    <color name="dark_input_stroke">#2B4C68</color>
-    <color name="dark_plain_btn_bg">#1B3B57</color>
-    <color name="dark_text_primary">#FFFFFF</color>
-    <color name="dark_text_secondary">#8FB0C9</color>
-    <color name="dark_danger_bg">#4A2528</color>
-    <color name="dark_danger_stroke">#7A3B3F</color>
-    <color name="dark_danger_text">#FF8A80</color>
-    <color name="dark_accent">#FF9166</color>
+    <color name="dark_screen_bg">#0F1115</color>
+    <color name="dark_bar_bg">#0A0C0F</color>
+    <color name="dark_dialog_bg">#181B22</color>
+    <color name="dark_input_bg">#111419</color>
+    <color name="dark_input_stroke">#2E343E</color>
+    <color name="dark_plain_btn_bg">#222730</color>
+    <color name="dark_text_primary">#F2F4F7</color>
+    <color name="dark_text_secondary">#9AA5B4</color>
+    <color name="dark_danger_bg">#3A2022</color>
+    <color name="dark_danger_stroke">#6B3338</color>
+    <color name="dark_danger_text">#FF8F8F</color>
+    <color name="dark_accent">#FFB454</color>
 
     <!-- 浅色主题 -->
     <color name="light_screen_bg">#EAF1F4</color>
@@ -35,11 +35,11 @@
     <color name="light_accent">#D9480F</color>
 
     <!-- 小组件深色 -->
-    <color name="widget_bg">#142F48</color>
-    <color name="widget_stroke">#2B4C68</color>
-    <color name="row_bg">#1B3B57</color>
-    <color name="day_bg">#1F405E</color>
-    <color name="widget_btn_bg">#2A4F70</color>
+    <color name="widget_bg">#171A20</color>
+    <color name="widget_stroke">#2E343E</color>
+    <color name="row_bg">#21262E</color>
+    <color name="day_bg">#2A313C</color>
+    <color name="widget_btn_bg">#2E3540</color>
 
     <!-- 小组件浅色 -->
     <color name="widget_bg_light">#FFFFFF</color>

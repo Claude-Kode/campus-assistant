@@ -8,9 +8,9 @@ final class Theme {
     static final String DARK = "dark";
     static final String LIGHT = "light";
 
-    private static final int DARK_TEXT_PRIMARY = 0xFFFFFFFF;
-    private static final int DARK_TEXT_SECONDARY = 0xFF8FB0C9;
-    private static final int DARK_ACCENT = 0xFFFF9166;
+    private static final int DARK_TEXT_PRIMARY = 0xFFF2F4F7;
+    private static final int DARK_TEXT_SECONDARY = 0xFF9AA5B4;
+    private static final int DARK_ACCENT = 0xFFFFB454;
     private static final int LIGHT_TEXT_PRIMARY = 0xFF102A43;
     private static final int LIGHT_TEXT_SECONDARY = 0xFF5D7488;
     private static final int LIGHT_ACCENT = 0xFFD9480F;

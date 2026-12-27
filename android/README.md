@@ -4,7 +4,7 @@
 
 ## 当前功能
 
-- 主题: 默认深色, 可切换浅色并持久化 (`SharedPreferences` 的 `theme` = `dark` / `light`):
+- 主题: 默认深色 (石墨灰底 + 暖琥珀时间/强调色), 可切换浅色并持久化 (`SharedPreferences` 的 `theme` = `dark` / `light`):
   - 小组件标题栏右侧 `Light` / `Dark` 按钮: 点击发 `ACTION_TOGGLE_THEME` 广播立即切换 (按钮文案表示点击后切到的模式), 不触发网络同步
   - App 主页 `Switch to Light` / `Switch to Dark` 按钮: 切换后重建界面并刷新小组件
   - 小组件、编辑弹窗、语音弹窗、主页和状态栏整体跟随主题
@@ -12,6 +12,7 @@
   - 标题栏左列: `Camp Calendar` + 同步状态 (`Synced 14:05` / `Not connected` / `2 pending`); 右侧: `Light`|`Dark`, `Voice`, `Sync`
   - 日期标题行: `Today · 12/27 Sun`, `12/29 Tue` 等 (星期由日期本地换算成英文缩写), 右侧显示 `1 event` / `2 events`; 空日期跳过, 今天没日程显示 `Today · ... · No events`
   - 事件行: 左侧时间 (`10:00-11:40`), 右侧标题 + 地点/老师/备注; 无行内删除按钮
+  - 点标题/同步状态区或空白区 -> 进入 App 主页 (`MainActivity`); 事件行仍进入编辑面板, 各按钮仍各司其职
 - 单击某条日程 -> 弹出悬浮 `Edit Event` 编辑面板 (Title / Time / Place / Note), 输入框自动聚焦并弹出光标和键盘; 可 `Save` 或 `Delete` (删除不做额外确认)
 - 离线编辑 + 刷新同步:
   - 本地缓存 + SharedPreferences outbox (`update` / `delete` 操作队列)
