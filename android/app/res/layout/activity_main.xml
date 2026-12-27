@@ -29,6 +29,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:singleLine="true"
                     android:text="@string/app_name"
                     android:textColor="?attr/campTextPrimary"
                     android:textSize="24sp"
@@ -46,35 +47,43 @@
             </LinearLayout>
 
             <TextView
-                android:id="@+id/main_theme"
+                android:id="@+id/main_voice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="8dp"
-                android:background="@drawable/chip_bg"
+                android:background="@drawable/btn_voice"
                 android:paddingLeft="12dp"
-                android:paddingTop="7dp"
+                android:paddingTop="8dp"
                 android:paddingRight="12dp"
-                android:paddingBottom="7dp"
-                android:text="@string/theme_light_short"
-                android:textColor="?attr/campTextPrimary"
+                android:paddingBottom="8dp"
+                android:text="@string/widget_voice"
+                android:textColor="@color/white"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/main_refresh"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:id="@+id/main_overflow"
+                android:layout_width="36dp"
+                android:layout_height="34dp"
                 android:layout_marginLeft="8dp"
-                android:background="@drawable/btn_primary"
-                android:paddingLeft="14dp"
-                android:paddingTop="7dp"
-                android:paddingRight="14dp"
-                android:paddingBottom="7dp"
-                android:text="@string/main_sync"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:background="@drawable/chip_bg"
+                android:gravity="center"
+                android:text="⋮"
+                android:textColor="?attr/campTextPrimary"
+                android:textSize="20sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/voice_panel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/event_card_bg"
+            android:lineSpacingExtra="2dp"
+            android:padding="14dp"
+            android:textColor="?attr/campTextPrimary"
+            android:textSize="13sp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -185,41 +194,5 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:orientation="vertical" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/main_add_widget"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/chip_bg"
-                android:paddingLeft="14dp"
-                android:paddingTop="8dp"
-                android:paddingRight="14dp"
-                android:paddingBottom="8dp"
-                android:text="@string/main_add_widget"
-                android:textColor="?attr/campTextSecondary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/main_widget_days"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="8dp"
-                android:background="@drawable/chip_bg"
-                android:paddingLeft="14dp"
-                android:paddingTop="8dp"
-                android:paddingRight="14dp"
-                android:paddingBottom="8dp"
-                android:textColor="?attr/campTextPrimary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>

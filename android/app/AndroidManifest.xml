@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
@@ -34,18 +35,16 @@
             android:theme="@style/EditTheme"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
-        <activity
-            android:name=".VoiceActivity"
-            android:exported="false"
-            android:label="@string/voice_title"
-            android:theme="@style/EditTheme"
-            android:windowSoftInputMode="adjustResize" />
-
         <service
             android:name=".SyncService"
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />
+
+        <service
+            android:name=".VoiceService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <service
             android:name=".CampWidgetService"
@@ -59,6 +58,7 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.camp.calendar.ACTION_REFRESH" />
                 <action android:name="com.camp.calendar.ACTION_TOGGLE_THEME" />
+                <action android:name="com.camp.calendar.ACTION_VOICE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

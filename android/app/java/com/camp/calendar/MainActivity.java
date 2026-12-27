@@ -12,10 +12,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -41,17 +44,25 @@ public class MainActivity extends Activity {
         String meta = "";
     }
 
+    private static final int MENU_SYNC = 1;
+    private static final int MENU_THEME = 2;
+    private static final int MENU_DAYS = 3;
+    private static final int MENU_WIDGET = 4;
+    private static final int MIN_VOICE_MS = 250;
+
     private TextView serverInfo;
-    private TextView refreshButton;
-    private TextView themeButton;
+    private TextView voiceButton;
+    private TextView voicePanel;
     private TextView monthLabel;
     private TextView dayTitle;
     private TextView dayHoliday;
     private TextView dayEmpty;
-    private TextView daysButton;
     private CalendarView calendarView;
     private LinearLayout eventsContainer;
     private boolean lightTheme;
+    private boolean syncing;
+    private VoiceRecorder appRecorder;
+    private boolean appUploading;
 
     private LocalDate today = LocalDate.now();
     private LocalDate selectedDate = today;
@@ -67,13 +78,12 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         serverInfo = findViewById(R.id.server_info);
-        refreshButton = findViewById(R.id.main_refresh);
-        themeButton = findViewById(R.id.main_theme);
+        voiceButton = findViewById(R.id.main_voice);
+        voicePanel = findViewById(R.id.voice_panel);
         monthLabel = findViewById(R.id.cal_month);
         dayTitle = findViewById(R.id.day_title);
         dayHoliday = findViewById(R.id.day_holiday);
         dayEmpty = findViewById(R.id.day_empty);
-        daysButton = findViewById(R.id.main_widget_days);
         calendarView = findViewById(R.id.calendar_view);
         eventsContainer = findViewById(R.id.events_container);
 
@@ -81,14 +91,30 @@ public class MainActivity extends Activity {
         findViewById(R.id.cal_prev).setOnClickListener(v -> shiftMonth(-1));
         findViewById(R.id.cal_next).setOnClickListener(v -> shiftMonth(1));
         findViewById(R.id.cal_today).setOnClickListener(v -> selectDate(today));
-        refreshButton.setOnClickListener(v -> syncNow());
-        themeButton.setOnClickListener(v -> {
-            Theme.toggle(getApplicationContext());
-            CampWidgetProvider.updateAll(getApplicationContext());
-            recreate();
+        findViewById(R.id.main_overflow).setOnClickListener(this::showOverflowMenu);
+        voiceButton.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    startAppVoice();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    finishAppVoice();
+                    v.performClick();
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    cancelAppVoice();
+                    return true;
+                default:
+                    return false;
+            }
         });
-        findViewById(R.id.main_add_widget).setOnClickListener(v -> requestPinWidget());
-        daysButton.setOnClickListener(v -> showWidgetDaysDialog());
+        voiceButton.setOnClickListener(v -> {
+        });
+        voicePanel.setOnClickListener(v -> {
+            if (appRecorder == null && !appUploading) {
+                voicePanel.setVisibility(View.GONE);
+            }
+        });
 
         render();
         SyncService.start(getApplicationContext());
@@ -121,6 +147,37 @@ public class MainActivity extends Activity {
         } else {
             Toast.makeText(this, R.string.main_pin_unsupported, Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void showOverflowMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        Menu menu = popup.getMenu();
+        menu.add(Menu.NONE, MENU_SYNC, 0, R.string.main_sync);
+        menu.add(Menu.NONE, MENU_THEME, 1,
+                Theme.isLight(this) ? R.string.menu_dark_mode : R.string.menu_light_mode);
+        menu.add(Menu.NONE, MENU_DAYS, 2, getString(R.string.main_widget_days, Api.widgetDays(this)));
+        menu.add(Menu.NONE, MENU_WIDGET, 3, R.string.main_add_widget);
+        popup.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case MENU_SYNC:
+                    syncNow();
+                    return true;
+                case MENU_THEME:
+                    Theme.toggle(getApplicationContext());
+                    CampWidgetProvider.updateAll(getApplicationContext());
+                    recreate();
+                    return true;
+                case MENU_DAYS:
+                    showWidgetDaysDialog();
+                    return true;
+                case MENU_WIDGET:
+                    requestPinWidget();
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        popup.show();
     }
 
     private void showWidgetDaysDialog() {
@@ -252,9 +309,6 @@ public class MainActivity extends Activity {
             currentMonth = YearMonth.from(today);
             selectionInitialized = true;
         }
-        boolean light = Theme.isLight(this);
-        themeButton.setText(light ? R.string.theme_dark_short : R.string.theme_light_short);
-        daysButton.setText(getString(R.string.main_widget_days, Api.widgetDays(this)));
         renderStatus();
         renderCalendar();
         renderDay();
@@ -347,9 +401,107 @@ public class MainActivity extends Activity {
         renderDay();
     }
 
+    private void startAppVoice() {
+        if (appUploading || appRecorder != null) {
+            return;
+        }
+        if (voicePanel.getVisibility() == View.VISIBLE) {
+            voicePanel.setVisibility(View.GONE);
+        }
+        appRecorder = new VoiceRecorder();
+        boolean ok = appRecorder.start(() -> runOnUiThread(() -> {
+            if (appRecorder != null) {
+                finishAppVoice();
+            }
+        }));
+        if (!ok) {
+            appRecorder = null;
+            showVoicePanel(getString(R.string.voice_mic_failed), true);
+            return;
+        }
+        voiceButton.setAlpha(0.65f);
+        showVoicePanel(getString(R.string.app_voice_listening), true);
+    }
+
+    private void finishAppVoice() {
+        if (appRecorder == null) {
+            return;
+        }
+        appRecorder.stop();
+        byte[] pcm = appRecorder.pcm();
+        appRecorder = null;
+        voiceButton.setAlpha(1.0f);
+        if (pcm == null || VoiceRecorder.durationMs(pcm) < MIN_VOICE_MS) {
+            showVoicePanel(getString(R.string.app_voice_hold_hint), false);
+            return;
+        }
+        showVoicePanel(getString(R.string.app_voice_processing), true);
+        appUploading = true;
+        final byte[] wav = VoiceRecorder.buildWav(pcm);
+        new Thread(() -> {
+            try {
+                Api.resolveBase(getApplicationContext());
+                JSONObject result = Api.voice(getApplicationContext(), wav);
+                try {
+                    Api.sync(getApplicationContext());
+                } catch (Exception ignored) {
+                }
+                CampWidgetProvider.updateAll(getApplicationContext());
+                String transcript = result.optString("transcript", "");
+                String reply = result.optString("reply", "");
+                String text = transcript.isEmpty()
+                        ? reply : getString(R.string.voice_you_said, transcript);
+                if (!transcript.isEmpty() && !reply.isEmpty()) {
+                    text = text + "\n" + reply;
+                }
+                final String panelText = text.trim();
+                runOnUiThread(() -> {
+                    appUploading = false;
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    render();
+                    if (!panelText.isEmpty()) {
+                        showVoicePanel(panelText, false);
+                    } else {
+                        voicePanel.setVisibility(View.GONE);
+                    }
+                });
+            } catch (Exception e) {
+                final String error = getString(R.string.voice_failed, String.valueOf(e.getMessage()));
+                runOnUiThread(() -> {
+                    appUploading = false;
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    showVoicePanel(error, true);
+                });
+            }
+        }, "camp-voice-upload").start();
+    }
+
+    private void cancelAppVoice() {
+        if (appRecorder != null) {
+            appRecorder.cancel();
+            appRecorder = null;
+        }
+        voiceButton.setAlpha(1.0f);
+        if (!appUploading) {
+            voicePanel.setVisibility(View.GONE);
+        }
+    }
+
+    private void showVoicePanel(String text, boolean accent) {
+        voicePanel.setText(text);
+        voicePanel.setTextColor(themeColor(accent ? R.attr.campAccent : R.attr.campTextPrimary));
+        voicePanel.setVisibility(View.VISIBLE);
+    }
+
     private void syncNow() {
-        refreshButton.setEnabled(false);
-        refreshButton.setAlpha(0.5f);
+        if (syncing) {
+            return;
+        }
+        syncing = true;
         new Thread(() -> {
             String error = null;
             try {
@@ -360,8 +512,10 @@ public class MainActivity extends Activity {
             CampWidgetProvider.updateAll(getApplicationContext());
             final String errorText = error;
             runOnUiThread(() -> {
-                refreshButton.setEnabled(true);
-                refreshButton.setAlpha(1.0f);
+                syncing = false;
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 render();
                 int pending = Api.pendingCount(this);
                 String message;
@@ -375,5 +529,14 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
             });
         }, "camp-main-sync").start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (appRecorder != null) {
+            appRecorder.cancel();
+            appRecorder = null;
+        }
+        super.onDestroy();
     }
 }

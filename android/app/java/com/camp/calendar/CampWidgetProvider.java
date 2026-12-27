@@ -19,6 +19,7 @@ import java.util.Locale;
 public class CampWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "com.camp.calendar.ACTION_REFRESH";
     public static final String ACTION_TOGGLE_THEME = "com.camp.calendar.ACTION_TOGGLE_THEME";
+    public static final String ACTION_VOICE = "com.camp.calendar.ACTION_VOICE";
     public static final String EXTRA_EVENT_ID = "event_id";
 
 
@@ -41,6 +42,12 @@ public class CampWidgetProvider extends AppWidgetProvider {
         if (ACTION_TOGGLE_THEME.equals(action)) {
             Context app = context.getApplicationContext();
             Theme.toggle(app);
+            updateAll(app);
+            return;
+        }
+        if (ACTION_VOICE.equals(action)) {
+            Context app = context.getApplicationContext();
+            VoiceService.onWidgetTap(app);
             updateAll(app);
             return;
         }
@@ -101,14 +108,26 @@ public class CampWidgetProvider extends AppWidgetProvider {
         SharedPreferences prefs = Api.prefs(context);
         String syncAt = prefs.getString(Api.KEY_SYNC, "");
         int pending = Api.pendingCount(context);
-        if (pending > 0) {
-            views.setTextViewText(R.id.widget_status, context.getString(R.string.widget_pending, pending));
+        int voiceState = VoiceService.getState();
+        if (voiceState == VoiceService.STATE_RECORDING) {
+            views.setTextViewText(R.id.widget_voice, context.getString(R.string.widget_voice_send));
+            views.setTextViewText(R.id.widget_status, context.getString(R.string.voice_listening_short));
+            views.setTextColor(R.id.widget_status, Theme.accent(light));
+        } else if (voiceState == VoiceService.STATE_PROCESSING) {
+            views.setTextViewText(R.id.widget_voice, context.getString(R.string.widget_voice_wait));
+            views.setTextViewText(R.id.widget_status, context.getString(R.string.voice_thinking_short));
             views.setTextColor(R.id.widget_status, Theme.accent(light));
         } else {
-            views.setTextViewText(R.id.widget_status, syncAt.isEmpty()
-                    ? context.getString(R.string.widget_status_offline)
-                    : context.getString(R.string.widget_status_synced, syncAt));
-            views.setTextColor(R.id.widget_status, Theme.textSecondary(light));
+            views.setTextViewText(R.id.widget_voice, context.getString(R.string.widget_voice));
+            if (pending > 0) {
+                views.setTextViewText(R.id.widget_status, context.getString(R.string.widget_pending, pending));
+                views.setTextColor(R.id.widget_status, Theme.accent(light));
+            } else {
+                views.setTextViewText(R.id.widget_status, syncAt.isEmpty()
+                        ? context.getString(R.string.widget_status_offline)
+                        : context.getString(R.string.widget_status_synced, syncAt));
+                views.setTextColor(R.id.widget_status, Theme.textSecondary(light));
+            }
         }
         views.setTextViewText(R.id.widget_theme, context.getString(
                 light ? R.string.theme_dark_short : R.string.theme_light_short));
@@ -184,9 +203,9 @@ public class CampWidgetProvider extends AppWidgetProvider {
     }
 
     private static PendingIntent voicePendingIntent(Context context) {
-        Intent intent = new Intent(context, VoiceActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return PendingIntent.getActivity(
+        Intent intent = new Intent(context, CampWidgetProvider.class);
+        intent.setAction(ACTION_VOICE);
+        return PendingIntent.getBroadcast(
                 context,
                 4000,
                 intent,
